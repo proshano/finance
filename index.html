@@ -328,6 +328,13 @@
     .legend span { white-space: nowrap; }
     .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
     .sw.line { width: 14px; height: 2px; border-radius: 1px; vertical-align: middle; }
+    /* A key for a line that is blue above zero and red below. */
+    .sw.signed { background: linear-gradient(90deg, var(--s1) 0 50%, var(--s-red) 50% 100%); }
+    /* A key for a dashed line: the swatch colour shows through the gaps of a mask. */
+    .dashed {
+      -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 7px);
+      mask-image: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 7px);
+    }
     .fig-body { position: relative; }
     .plot { position: relative; touch-action: pan-y; border-radius: 8px; }
     .plot svg { position: absolute; inset: 0; display: block; }
@@ -587,13 +594,19 @@
       </section>
 
       <section class="panel" id="panel-sensitivity" role="tabpanel" aria-labelledby="tab-sensitivity" tabindex="0" hidden>
-        <div class="card block" id="sensitivity"></div>
+        <div class="card block" id="sensitivity-net"></div>
+        <div class="card block" id="sensitivity-funding"></div>
       </section>
 
       <section class="panel" id="panel-tables" role="tabpanel" aria-labelledby="tab-tables" tabindex="0" hidden>
         <div class="card block">
           <div class="fig-head"><h3>Annual results <span class="hint">Active studies and staff are year-end counts</span></h3></div>
           <section class="table-scroll" id="yearly" tabindex="0" aria-label="Annual results"></section>
+        </div>
+        <!-- The two cash flow tables show only when there is a payment delay. Without one, cash flow equals net profit. -->
+        <div class="card block" id="yearly-cash-box">
+          <div class="fig-head"><h3>Annual cash flow <span class="hint">Cumulative cash flow and amounts due are year-end figures</span></h3></div>
+          <section class="table-scroll" id="yearly-cash" tabindex="0" aria-label="Annual cash flow"></section>
         </div>
         <div class="card block">
           <div class="fig-head"><h3>Totals over the forecast</h3></div>
@@ -606,8 +619,15 @@
           </summary>
           <section class="table-scroll" id="monthly" tabindex="0" aria-label="Monthly results"></section>
         </details>
+        <details class="card block more" id="monthly-cash-box">
+          <summary>
+            <span class="more-title">Monthly cash flow</span>
+            <svg class="chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <section class="table-scroll" id="monthly-cash" tabindex="0" aria-label="Monthly cash flow"></section>
+        </details>
         <div class="bar">
-          <p class="hint">The CSV file lists every revenue and cost line for each month.</p>
+          <p class="hint">The CSV file lists every revenue, cost and cash flow line for each month.</p>
           <button type="button" class="btn" id="download-csv">Download CSV</button>
         </div>
       </section>
@@ -616,18 +636,21 @@
         <div class="card prose">
           <h3>The model</h3>
           <p>The simulator forecasts monthly revenue, costs and staffing for a new clinical trial unit. Studies start at a constant rate, every active study recruits patients at a constant rate, and staffing rises with the number of active studies. The model calculates net profit for each month and accumulates it over the forecast.</p>
-          <p>All figures, charts and tables recalculate when an assumption changes. The six assumptions listed first have the largest effect on net profit at the default values. The remaining assumptions are in the three groups below them. Copy link stores the current assumptions in a URL that can be shared.</p>
+          <p>Sponsors pay some months after the unit earns the revenue, while the unit pays its costs as they arise. The model therefore also tracks cash flow: payments received less costs paid. Break-even and the funding requirement are based on cash flow, and net profit on revenue earned.</p>
+          <p>All figures, charts and tables recalculate when an assumption changes. The first six assumptions have the largest effect on net profit at the default values. The seventh, the sponsor payment delay, does not change net profit, but it has a large effect on break-even and the funding requirement. The remaining assumptions are in the three groups below them. Copy link stores the current assumptions in a URL that can be shared.</p>
 
           <h3>Summary measures</h3>
           <dl class="defs">
             <dt>Break-even</dt>
-            <dd>The first month from which cumulative net profit remains at or above zero through the end of the forecast.</dd>
+            <dd>The first month from which cumulative cash flow remains at or above zero through the end of the forecast. From that month on, payments received have covered all costs paid.</dd>
             <dt>Net profit</dt>
-            <dd>Revenue net of institutional overhead, less all costs, summed over the forecast.</dd>
+            <dd>Revenue net of institutional overhead, less all costs, summed over the forecast. Revenue counts in the month the unit earns it, so the payment delay does not change net profit.</dd>
             <dt>Funding requirement</dt>
-            <dd>The largest cumulative loss during the forecast, which the unit must fund from other sources.</dd>
+            <dd>The largest cash shortfall during the forecast, which the unit must fund from other sources. It covers both operating losses and the revenue that sponsors have not yet paid.</dd>
             <dt>Net profit, last 12 months</dt>
             <dd>Net profit over the final 12 months of the forecast.</dd>
+            <dt>Cumulative cash flow</dt>
+            <dd>Payments received less costs paid, summed from month 1. It is lower than cumulative net profit by the revenue still due from sponsors. Revenue earned in the last months of the forecast is still due at its end.</dd>
           </dl>
 
           <h3>Assumptions</h3>
@@ -685,22 +708,33 @@
             <p>Cumulative net profit in month M = Sum of net profit for months 1 to M</p>
           </div>
 
+          <h4>Cash flow</h4>
+          <div class="formula">
+            <p>Payments received in month M = Revenue earned in month (M − Sponsor payment delay)</p>
+            <p>Net cash flow = Payments received − Staff costs − Other costs</p>
+            <p>Cumulative cash flow in month M = Sum of net cash flow for months 1 to M</p>
+            <p>Due from sponsors in month M = Cumulative net profit − Cumulative cash flow</p>
+            <p class="gap">With a 3-month delay, revenue earned in month 1 is received in month 4.</p>
+            <p>With a 2.5-month delay, half of it is received in month 3 and half in month 4.</p>
+          </div>
+
           <h3>Simplifying assumptions</h3>
           <ul>
             <li>New studies start at a constant rate, so the model counts fractions of a study. Four studies per year is one third of a study each month.</li>
             <li>Every active study recruits at the same rate for its full duration.</li>
             <li>The unit earns the per patient payment and incurs the per patient expenses in the month it recruits the patient.</li>
+            <li>Sponsors pay all revenue, including study initiation and closeout fees, after the same delay. The unit pays all costs in the month it incurs them.</li>
             <li>The institution deducts its overhead from all revenue before the unit receives it.</li>
             <li>Inflation and salary increases take effect annually, from the first month of year 2.</li>
             <li>Staff numbers do not fall during the forecast.</li>
-            <li>The model records severance accrual as a staff cost in the month of accrual.</li>
+            <li>The model records severance accrual as a staff cost, and as cash paid, in the month of accrual.</li>
           </ul>
         </div>
       </section>
     </main>
   </div>
 
-  <footer class="wrap app-footer">Last updated November 20, 2026</footer>
+  <footer class="wrap app-footer">Last updated December 5, 2026</footer>
   <div class="toast" id="toast" role="status" hidden></div>
 
   <!-- =====================================================================
@@ -747,6 +781,9 @@
       { key: 'institute_overhead', group: 'essentials', label: 'Institutional overhead', kind: 'percent',
         min: 0, max: 50, step: 1, decimals: 2, def: 30, hardMax: 100,
         help: 'Share of all study revenue retained by the institution. The unit receives the remainder.' },
+      { key: 'payment_delay', group: 'essentials', label: 'Sponsor payment delay', kind: 'count', unit: ['month', 'months'],
+        min: 0, max: 12, step: 0.5, decimals: 1, def: 3, hardMax: 120,
+        help: 'Average number of months between earning revenue and receiving it from the sponsor. Sponsors usually pay in arrears, often quarterly. The unit pays its costs in the month it incurs them. A value typed in days, such as 45 days, is converted to months.' },
 
       { key: 'startup_revenue', group: 'fees', label: 'Revenue per study initiation', kind: 'money',
         min: 0, max: 10000, step: 500, decimals: 0, def: 4000,
@@ -789,7 +826,7 @@
         help: 'Allows the unit to hire a fraction of a position, such as 0.5 of a full-time role, as in a shared staffing arrangement. When off, the unit hires whole positions only.' },
 
       { key: 'total_months', group: 'finance', label: 'Forecast length', kind: 'count', unit: ['month', 'months'],
-        min: 12, max: 60, step: 1, decimals: 0, def: 60, whole: true, hardMin: 1, hardMax: 600, vary: false,
+        min: 12, max: 120, step: 1, decimals: 0, def: 60, whole: true, hardMin: 1, hardMax: 600, vary: false,
         help: 'Number of months the forecast covers.' },
       { key: 'inflation_rate', group: 'finance', label: 'Annual inflation rate', kind: 'percent',
         min: 0, max: 10, step: 0.5, decimals: 2, def: 3,
@@ -836,7 +873,8 @@
     const SERIES = ['month', 'year', 'active', 'started', 'completed', 'patients', 'ra', 'coordinators',
       'grossRevenue', 'overhead', 'revStartup', 'revPatients', 'revCloseout', 'revenue',
       'costRA', 'costCoordinators', 'costSeverance', 'costStaffAdmin', 'costStaff',
-      'costStartup', 'costPatients', 'costCloseout', 'costFixed', 'costOther', 'costs', 'net', 'cumulative'];
+      'costStartup', 'costPatients', 'costCloseout', 'costFixed', 'costOther', 'costs', 'net', 'cumulative',
+      'received', 'cashFlow', 'cashCumulative', 'due'];
 
     function simulate(rawInputs) {
       const p = clean(rawInputs);
@@ -848,6 +886,9 @@
       const kept = 1 - p.institute_overhead / 100;        // share of revenue the unit keeps
       const withBenefits = 1 + p.benefits_rate / 100;
       const severanceRate = p.severance_rate / 100;
+      // A delay of 2.5 months pays half of each amount 2 months after it is earned and half 3 months after.
+      const delayWhole = Math.floor(p.payment_delay);
+      const delayPart = p.payment_delay - delayWhole;
 
       const s = {};
       SERIES.forEach(name => { s[name] = new Array(months); });
@@ -855,6 +896,8 @@
       let ra = 0;
       let coordinators = 0;
       let cumulative = 0;
+      let cashCumulative = 0;
+      let due = 0;
 
       for (let i = 0; i < months; i++) {
         const month = i + 1;
@@ -903,6 +946,14 @@
         const net = revenue - costs;
         cumulative += net;
 
+        // Cash. Sponsors pay each amount the payment delay after the unit earns it,
+        // and the unit pays its costs in the month it incurs them.
+        const earnedIn = k => (k < 0 ? 0 : k === i ? revenue : s.revenue[k]);
+        const received = (1 - delayPart) * earnedIn(i - delayWhole) + delayPart * earnedIn(i - delayWhole - 1);
+        const cashFlow = received - costs;
+        cashCumulative += cashFlow;
+        due += revenue - received;                           // earned but not yet received
+
         s.month[i] = month;
         s.year[i] = yearsElapsed + 1;
         s.active[i] = active;
@@ -930,6 +981,10 @@
         s.costs[i] = costs;
         s.net[i] = net;
         s.cumulative[i] = cumulative;
+        s.received[i] = received;
+        s.cashFlow[i] = cashFlow;
+        s.cashCumulative[i] = cashCumulative;
+        s.due[i] = due;
       }
       return { inputs: p, months: months, series: s };
     }
@@ -941,11 +996,13 @@
       const total = name => { let t = 0; for (let i = 0; i < months; i++) t += s[name][i]; return t; };
       const CENT = 0.005;                                   // ignore rounding noise around zero
 
+      // Break-even and the funding requirement follow the cash: payments received
+      // less costs paid. Without a payment delay this equals cumulative net profit.
       let lowest = 0;
       let lowestMonth = 0;
       let lastDeficitMonth = 0;
       for (let i = 0; i < months; i++) {
-        const c = s.cumulative[i];
+        const c = s.cashCumulative[i];
         if (c < -CENT) {
           lastDeficitMonth = i + 1;
           if (c < lowest) { lowest = c; lowestMonth = i + 1; }
@@ -962,10 +1019,13 @@
         lowest: lowest,
         lowestMonth: lowestMonth,
         fundingNeeded: everInDeficit ? -lowest : 0,
-        // First month from which the cumulative figure stays at or above zero.
+        // First month from which cumulative cash flow stays at or above zero.
         // null when there was never a deficit, or when the deficit lasts to the end.
         breakEvenMonth: everInDeficit && lastDeficitMonth < months ? lastDeficitMonth + 1 : null,
         finalCumulative: s.cumulative[months - 1],
+        finalCash: s.cashCumulative[months - 1],
+        dueAtEnd: s.due[months - 1],
+        delay: sim.inputs.payment_delay,
         lastMonths: lastMonths,
         lastNet: lastNet,
         netProfit: total('net'),
@@ -974,7 +1034,7 @@
         patients: total('patients')
       };
       ['grossRevenue', 'overhead', 'revenue', 'costRA', 'costCoordinators', 'costSeverance', 'costStaffAdmin', 'costStaff',
-        'costStartup', 'costPatients', 'costCloseout', 'costFixed', 'costOther', 'costs'].forEach(name => { out[name] = total(name); });
+        'costStartup', 'costPatients', 'costCloseout', 'costFixed', 'costOther', 'costs', 'received'].forEach(name => { out[name] = total(name); });
       return out;
     }
 
@@ -994,6 +1054,9 @@
           costs: add('costs'),
           net: add('net'),
           cumulative: s.cumulative[end - 1],
+          received: add('received'),
+          cashCumulative: s.cashCumulative[end - 1],
+          due: s.due[end - 1],
           patients: add('patients'),
           active: s.active[end - 1],
           ra: s.ra[end - 1],
@@ -1004,13 +1067,20 @@
     }
 
     // Changes one input at a time by the given fraction (20% by default), up and
-    // down, and reports what happens to net profit over the forecast.
+    // down, and reports what happens to each of the measures below.
+    const MEASURES = ['netProfit', 'fundingNeeded'];
+
     function sensitivity(rawInputs, change) {
       const base = clean(rawInputs);
       const fraction = change === undefined ? 0.2 : change;
-      const netProfit = inputs => summarize(simulate(inputs)).netProfit;
-      const baseNet = netProfit(base);
-      const rows = [];
+      const measure = inputs => {
+        const sum = summarize(simulate(inputs));
+        const out = {};
+        MEASURES.forEach(name => { out[name] = sum[name]; });
+        return out;
+      };
+      const baseValues = measure(base);
+      const tests = [];
       PARAMS.forEach(p => {
         if (p.kind === 'toggle' || p.vary === false) return;
         const tested = [1 - fraction, 1 + fraction].map(factor => {
@@ -1018,23 +1088,27 @@
           return Math.max(p.hardMin === undefined ? 0 : p.hardMin, Math.min(p.hardMax === undefined ? Infinity : p.hardMax, v));
         });
         const run = value => {
-          if (value === base[p.key]) return baseNet;
+          if (value === base[p.key]) return baseValues;
           const next = Object.assign({}, base);
           next[p.key] = value;
-          return netProfit(next);
+          return measure(next);
         };
-        const netLow = run(tested[0]);
-        const netHigh = run(tested[1]);
-        const deltaLow = netLow - baseNet;
-        const deltaHigh = netHigh - baseNet;
-        rows.push({
-          key: p.key, base: base[p.key], low: tested[0], high: tested[1],
-          netLow: netLow, netHigh: netHigh, deltaLow: deltaLow, deltaHigh: deltaHigh,
-          range: Math.max(0, deltaLow, deltaHigh) - Math.min(0, deltaLow, deltaHigh)
-        });
+        tests.push({ key: p.key, base: base[p.key], low: tested[0], high: tested[1], atLow: run(tested[0]), atHigh: run(tested[1]) });
       });
-      rows.sort((a, b) => b.range - a.range);
-      return { baseNet: baseNet, change: fraction, rows: rows };
+      // One list per measure, largest effect first.
+      const result = { change: fraction, base: baseValues };
+      MEASURES.forEach(name => {
+        result[name] = tests.map(t => {
+          const deltaLow = t.atLow[name] - baseValues[name];
+          const deltaHigh = t.atHigh[name] - baseValues[name];
+          return {
+            key: t.key, base: t.base, low: t.low, high: t.high,
+            valueLow: t.atLow[name], valueHigh: t.atHigh[name], deltaLow: deltaLow, deltaHigh: deltaHigh,
+            range: Math.max(0, deltaLow, deltaHigh) - Math.min(0, deltaLow, deltaHigh)
+          };
+        }).sort((a, b) => b.range - a.range);
+      });
+      return result;
     }
 
     // [column heading, series name, decimals]
@@ -1049,7 +1123,9 @@
       ['Severance accrual', 'costSeverance', 2], ['Staff administration', 'costStaffAdmin', 2], ['Staff costs', 'costStaff', 2],
       ['Study initiation costs', 'costStartup', 2], ['Per patient expenses', 'costPatients', 2],
       ['Study closeout costs', 'costCloseout', 2], ['Fixed costs', 'costFixed', 2], ['Other costs', 'costOther', 2],
-      ['Total costs', 'costs', 2], ['Net profit', 'net', 2], ['Cumulative net profit', 'cumulative', 2]
+      ['Total costs', 'costs', 2], ['Net profit', 'net', 2], ['Cumulative net profit', 'cumulative', 2],
+      ['Payments received', 'received', 2], ['Net cash flow', 'cashFlow', 2], ['Cumulative cash flow', 'cashCumulative', 2],
+      ['Due from sponsors', 'due', 2]
     ];
 
     function toCsv(sim) {
@@ -1079,7 +1155,7 @@
     }
 
     root.TrialUnitModel = {
-      GROUPS: GROUPS, PARAMS: PARAMS, BY_KEY: BY_KEY, DEFAULTS: DEFAULTS, CSV_COLUMNS: CSV_COLUMNS,
+      GROUPS: GROUPS, PARAMS: PARAMS, BY_KEY: BY_KEY, DEFAULTS: DEFAULTS, CSV_COLUMNS: CSV_COLUMNS, MEASURES: MEASURES,
       clean: clean, fit: fit, simulate: simulate, summarize: summarize, yearly: yearly,
       sensitivity: sensitivity, toCsv: toCsv, encode: encode, decode: decode
     };
@@ -1209,7 +1285,14 @@
         autocomplete: 'off', spellcheck: 'false', 'aria-label': p.label + ', exact value'
       });
       const commit = () => {
-        const typed = parseFloat(box.value.replace(/[^0-9.-]/g, ''));
+        let typed = parseFloat(box.value.replace(/[^0-9.-]/g, ''));
+        // A period in months can be typed in days, weeks or years, as payment terms often are.
+        // A month counts as 30 days, so 45 days is 1.5 months.
+        if (p.unit && p.unit[1] === 'months' && Number.isFinite(typed)) {
+          if (/day/i.test(box.value)) typed /= 30;
+          else if (/week/i.test(box.value)) typed *= 7 / 30;
+          else if (/year/i.test(box.value)) typed *= 12;
+        }
         setInput(p.key, Number.isFinite(typed) ? typed : state.inputs[p.key]);
       };
       slider.addEventListener('input', () => setInput(p.key, parseFloat(slider.value)));
@@ -1296,8 +1379,8 @@
 
     function buildSummary() {
       const meaning = {
-        net: 'Revenue net of institutional overhead, less all costs, summed over the forecast.',
-        need: 'The largest cumulative loss during the forecast.',
+        net: 'Revenue net of institutional overhead, less all costs, summed over the forecast. Revenue counts in the month it is earned, so the payment delay does not change net profit.',
+        need: 'The largest cash shortfall during the forecast: costs paid in excess of payments received.',
         last: 'Net profit over the final 12 months of the forecast.'
       };
       Object.keys(meaning).forEach(id => {
@@ -1329,8 +1412,9 @@
       const wholeYears = months % 12 === 0;
       const span = wholeYears ? (months === 12 ? '1 year' : months / 12 + ' years') : months + ' months';
       const spanKind = wholeYears ? months / 12 + '-year' : months + '-month';
+      const owed = sum.dueAtEnd >= 0.5;
 
-      // The answer in one line.
+      // The answer in one line. Break-even follows the cash, so it allows for the payment delay.
       let verdict;
       let detail;
       let tone;
@@ -1338,17 +1422,20 @@
       if (!sum.everInDeficit) {
         const earns = sum.netProfit >= 0.5;
         verdict = earns ? 'Profitable from the first month' : 'Neither profit nor loss';
-        detail = earns ? 'Cumulative net profit is never negative' : 'Revenue equals costs over ' + span;
+        detail = earns ? 'Cumulative cash flow is never negative' : 'Revenue equals costs over ' + span;
         tone = earns ? 'good' : '';
         brief = earns ? 'Month 1' : 'None';
       } else if (sum.breakEvenMonth) {
         verdict = 'Breaks even in month ' + sum.breakEvenMonth;
-        detail = 'Year ' + Math.ceil(sum.breakEvenMonth / 12) + ' of a ' + spanKind + ' forecast';
+        detail = 'Year ' + Math.ceil(sum.breakEvenMonth / 12) + ' of a ' + spanKind + ' forecast' +
+          (sum.delay > 0 ? ', allowing for a ' + num(sum.delay, 1) + '-month payment delay' : '');
         tone = 'good';
         brief = 'Month ' + sum.breakEvenMonth;
       } else {
         verdict = 'Does not break even within ' + span;
-        detail = 'Cumulative loss of ' + moneyShort(-sum.finalCumulative) + ' at month ' + months;
+        detail = owed
+          ? 'Cash shortfall of ' + moneyShort(-sum.finalCash) + ' at month ' + months + ', with ' + moneyShort(sum.dueAtEnd) + ' still due from sponsors'
+          : 'Cumulative loss of ' + moneyShort(-sum.finalCash) + ' at month ' + months;
         tone = 'bad';
         brief = 'Not reached';
       }
@@ -1366,7 +1453,7 @@
       setTile('net', 'Net profit over ' + span, moneyShort(sum.netProfit),
         (profit ? 'Profit' : 'Loss') + share, profit ? 'good' : 'bad', money(sum.netProfit));
       setTile('need', 'Funding requirement', moneyShort(sum.fundingNeeded),
-        sum.everInDeficit ? 'Peak cumulative loss, month ' + sum.lowestMonth : 'No cumulative loss in any month',
+        sum.everInDeficit ? 'Peak cash shortfall, month ' + sum.lowestMonth : 'No cash shortfall in any month',
         '', money(sum.fundingNeeded));
       setTile('last', 'Net profit, last ' + sum.lastMonths + ' months', moneyShort(sum.lastNet),
         moneyShort(sum.lastNet / sum.lastMonths) + ' per month', isLoss(sum.lastNet) ? 'bad' : 'good', money(sum.lastNet));
@@ -1411,13 +1498,13 @@
     function setLegend(fig, items) {
       fig.legend.hidden = fig.showTable || items.length < 2;   // one series needs no legend, the title names it
       fig.legend.replaceChildren(...items.map(item =>
-        el('span', {}, el('span', { class: 'sw bg-' + item.color + (item.line ? ' line' : '') }), item.name)));
+        el('span', {}, el('span', { class: 'sw bg-' + item.color + (item.line ? ' line' : '') + (item.signed ? ' signed' : '') + (item.dash ? ' dashed' : '') }), item.name)));
     }
 
     function fillTip(tip, title, rows) {
       tip.replaceChildren(el('div', { class: 'tip-title', text: title }), ...rows.map(row =>
         el('div', { class: 'tip-row' + (row.total ? ' total' : '') },
-          el('span', { class: 'key' + (row.color ? ' bg-' + row.color : '') }),
+          el('span', { class: 'key' + (row.color ? ' bg-' + row.color : '') + (row.dash ? ' dashed' : '') }),
           el('b', { text: row.value }), el('span', { class: 'name', text: row.name }))));
       tip.hidden = false;
     }
@@ -1610,7 +1697,7 @@
         });
 
         // Month labels.
-        const every = n <= 18 ? 3 : n <= 36 ? 6 : 12;
+        const every = n <= 18 ? 3 : n <= 36 ? 6 : n <= 72 ? 12 : 24;
         for (let m = every; m <= n; m += every) root.append(sv('text', { x: r2(cx(m - 1)), y: H - 8, 'text-anchor': 'middle', text: String(m) }));
         if (cx(every - 1) - L >= 46) root.append(sv('text', { x: L, y: H - 8, text: 'Month' }));
 
@@ -1649,6 +1736,7 @@
 
         // Lines. Stepped lines hold their value across the month. A line with a second
         // colour takes it below zero, so profit and loss read apart at a glance.
+        // A dashed line is a reference for the solid one beside it.
         const lineEnds = [];
         lines.forEach(l => {
           const pts = [];
@@ -1673,7 +1761,7 @@
           }
           strokes.forEach(pair => {
             if (l.area) root.append(sv('path', { class: 'area fill-' + pair[0], d: filled, 'clip-path': pair[1] }));
-            root.append(sv('path', { class: 'line stroke-' + pair[0], d: d, 'clip-path': pair[1] }));
+            root.append(sv('path', { class: 'line stroke-' + pair[0], d: d, 'clip-path': pair[1], 'stroke-dasharray': l.dash ? '5 4' : null }));
           });
           root.append(sv('circle', { class: 'mark fill-' + tone(l.values[last]), cx: r2(end[0]), cy: r2(end[1]), r: 4 }));
           lineEnds.push({ line: l, x: end[0], y: end[1] });
@@ -1772,8 +1860,8 @@
 
     const chart = {};
     function buildCharts() {
-      chart.cumulative = createChart('chart-cumulative', 'Cumulative net profit', 'Total profit or loss since month 1', [240, 0.42, 420], 'money');
-      chart.costs = createChart('chart-costs', 'Monthly revenue and costs', 'Revenue is net of institutional overhead', [200, 0.27, 320], 'money');
+      chart.cumulative = createChart('chart-cumulative', 'Cumulative cash flow', 'Payments received less costs paid since month 1', [240, 0.42, 420], 'money');
+      chart.costs = createChart('chart-costs', 'Monthly revenue and costs', 'Revenue is net of institutional overhead, in the month earned', [200, 0.27, 320], 'money');
       chart.monthly = createChart('chart-monthly', 'Monthly net profit', 'Revenue minus costs in each month', [120, 0.15, 170], 'money');
       chart.headcount = createChart('chart-headcount', 'Staff employed', 'Positions filled in each month', [130, 0.16, 190], 'count');
       chart.staffcosts = createChart('chart-staffcosts', 'Monthly staff costs', 'Salaries and benefits, severance accrual and administration', [160, 0.22, 260], 'money');
@@ -1794,23 +1882,34 @@
       const used = values => values.some(v => v !== 0);
       const sign = v => (v < 0 ? 'red' : 'c1');
 
-      // Cumulative net profit: blue above zero, red below.
+      // Cumulative cash flow: blue above zero, red below. With a payment delay, cumulative
+      // net profit runs above it as a dashed line; the gap is the revenue still due from sponsors.
+      const delayed = sim.inputs.payment_delay > 0;
       const markers = [];
       if (sum.everInDeficit && sum.lowestMonth < n) {
         markers.push({ i: sum.lowestMonth - 1, value: sum.lowest, color: 'red', below: true, text: 'Lowest: ' + moneyShort(sum.lowest) + ', month ' + sum.lowestMonth });
       }
       if (sum.breakEvenMonth) {
-        markers.push({ i: sum.breakEvenMonth - 1, value: s.cumulative[sum.breakEvenMonth - 1], color: 'c1', below: false, text: 'Break-even, month ' + sum.breakEvenMonth });
+        markers.push({ i: sum.breakEvenMonth - 1, value: s.cashCumulative[sum.breakEvenMonth - 1], color: 'c1', below: false, text: 'Break-even, month ' + sum.breakEvenMonth });
       }
+      const cashLine = { name: 'Cumulative cash flow', color: 'c1', negColor: 'red', values: s.cashCumulative, area: true, end: moneyShort };
+      const profitLine = { name: 'Cumulative net profit', color: 'ink', dash: true, values: s.cumulative, end: moneyShort };
       chart.cumulative.spec = {
         n: n,
-        lines: [{ name: 'Cumulative net profit', color: 'c1', negColor: 'red', values: s.cumulative, area: true, end: moneyShort }],
+        lines: delayed ? [cashLine, profitLine] : [cashLine],
+        legend: delayed ? [{ name: 'Cumulative cash flow', color: 'c1', line: true, signed: true }, { name: 'Cumulative net profit', color: 'ink', line: true, dash: true }] : [],
         markers: markers,
-        describe: 'Cumulative net profit ends at ' + money(sum.finalCumulative) + ' in month ' + n + '.',
-        tip: i => ({ title: monthTitle(i), rows: [
-          { color: sign(s.cumulative[i]), value: money(s.cumulative[i]), name: 'Cumulative net profit' },
-          { value: money(s.net[i]), name: 'Net profit this month' }] }),
-        table: { head: ['Month', 'Net profit in the month', 'Cumulative net profit'], row: i => [String(i + 1), cash(s.net[i]), cash(s.cumulative[i])] }
+        describe: 'Cumulative cash flow ends at ' + money(sum.finalCash) + ' in month ' + n + '.' +
+          (delayed ? ' Cumulative net profit ends at ' + money(sum.finalCumulative) + ', and ' + money(sum.dueAtEnd) + ' is still due from sponsors.' : ''),
+        tip: i => ({ title: monthTitle(i), rows: [{ color: sign(s.cashCumulative[i]), value: money(s.cashCumulative[i]), name: 'Cumulative cash flow' }]
+          .concat(delayed ? [
+            { color: 'ink', dash: true, value: money(s.cumulative[i]), name: 'Cumulative net profit' },
+            { value: money(s.due[i]), name: 'Due from sponsors' }] : [])
+          .concat([{ value: money(s.cashFlow[i]), name: 'Net cash flow this month', total: delayed }]) }),
+        table: {
+          head: ['Month', 'Net cash flow in the month', 'Cumulative cash flow'].concat(delayed ? ['Cumulative net profit', 'Due from sponsors'] : []),
+          row: i => [String(i + 1), cash(s.cashFlow[i]), cash(s.cashCumulative[i])].concat(delayed ? [cash(s.cumulative[i]), money(s.due[i])] : [])
+        }
       };
 
       // Costs by type, with revenue as a line. A colour stays with its cost type when another type is unused.
@@ -1890,30 +1989,40 @@
     }
 
     /* ---------- Sensitivity ---------- */
-    let sensitivityFig = null;
-    let sensitivityTip = null;
+    // One chart per measure. The payment delay changes when the unit is paid, not how much,
+    // so it moves the funding requirement but not net profit.
+    const SENSITIVITY = {
+      netProfit: { host: 'sensitivity-net', title: 'Sensitivity of net profit', name: 'Net profit', the: 'net profit', format: cash },
+      fundingNeeded: { host: 'sensitivity-funding', title: 'Sensitivity of the funding requirement', name: 'Funding requirement', the: 'the funding requirement', format: money }
+    };
+    const tornadoes = {};                                    // measure -> { fig, tip }
 
     function renderSensitivity() {
-      if (!sensitivityFig) {
-        sensitivityFig = createFigure($('sensitivity'), 'Sensitivity of net profit',
-          'Change in net profit when each assumption alone varies by 20%');
-        sensitivityTip = el('div', { class: 'tip', role: 'status', hidden: true });
-        sensitivityFig.redraw = renderSensitivity;
-      }
-      const fig = sensitivityFig;
-      const tip = sensitivityTip;
       const result = M.sensitivity(state.inputs);
+      M.MEASURES.forEach(measure => renderTornado(measure, result));
+    }
+
+    function renderTornado(measure, result) {
+      const words = SENSITIVITY[measure];
+      if (!tornadoes[measure]) {
+        const made = createFigure($(words.host), words.title, 'Change when each assumption alone varies by ' + Math.round(result.change * 100) + '%');
+        made.redraw = () => renderTornado(measure, M.sensitivity(state.inputs));
+        tornadoes[measure] = { fig: made, tip: el('div', { class: 'tip', role: 'status', hidden: true }) };
+      }
+      const fig = tornadoes[measure].fig;
+      const tip = tornadoes[measure].tip;
+      const rows = result[measure];
       const percent = Math.round(result.change * 100) + '%';
-      const moving = result.rows.filter(row => row.range >= 0.5);
-      const still = result.rows.filter(row => row.range < 0.5);
+      const moving = rows.filter(row => row.range >= 0.5);
+      const still = rows.filter(row => row.range < 0.5);
       const name = row => M.BY_KEY[row.key].short || M.BY_KEY[row.key].label;
       const shown = (row, value) => display(M.BY_KEY[row.key], value);
       setLegend(fig, [{ name: 'Assumption ' + percent + ' higher', color: 'c1' }, { name: 'Assumption ' + percent + ' lower', color: 'c2' }]);
 
       if (fig.showTable) {
         fig.table.replaceChildren(buildTable(
-          ['Assumption', 'Lower value', 'Higher value', 'Net profit at lower value', 'Net profit at higher value', 'Change at lower value', 'Change at higher value'],
-          result.rows.map(row => [name(row), shown(row, row.low), shown(row, row.high), cash(row.netLow), cash(row.netHigh),
+          ['Assumption', 'Lower value', 'Higher value', words.name + ' at lower value', words.name + ' at higher value', 'Change at lower value', 'Change at higher value'],
+          rows.map(row => [name(row), shown(row, row.low), shown(row, row.high), words.format(row.valueLow), words.format(row.valueHigh),
             { text: moneyChange(row.deltaLow), neg: isLoss(row.deltaLow) }, { text: moneyChange(row.deltaHigh), neg: isLoss(row.deltaHigh) }])));
         return;
       }
@@ -1936,15 +2045,15 @@
       top.forEach(row => {
         const node = el('div', {
           class: 't-row', role: 'listitem', tabindex: '0',
-          'aria-label': name(row) + '. At ' + shown(row, row.high) + ' net profit changes by ' + moneyChange(row.deltaHigh) + '. At ' + shown(row, row.low) + ' it changes by ' + moneyChange(row.deltaLow) + '.'
+          'aria-label': name(row) + '. At ' + shown(row, row.high) + ' ' + words.the + ' changes by ' + moneyChange(row.deltaHigh) + '. At ' + shown(row, row.low) + ' it changes by ' + moneyChange(row.deltaLow) + '.'
         },
           el('div', { class: 't-name' }, name(row), el('span', { class: 't-range', text: shown(row, row.low) + ' to ' + shown(row, row.high) })),
           el('div', { class: 't-track' }, bar(row.deltaHigh, 'hi bg-c1'), bar(row.deltaLow, 'lo bg-c2')),
           el('div', { class: 't-figure', text: '$' + short(row.range) }));
         const reveal = (x, y) => {
           fillTip(tip, name(row), [
-            { color: 'c1', value: moneyChange(row.deltaHigh), name: 'at ' + shown(row, row.high) + ', net profit ' + money(row.netHigh) },
-            { color: 'c2', value: moneyChange(row.deltaLow), name: 'at ' + shown(row, row.low) + ', net profit ' + money(row.netLow) }]);
+            { color: 'c1', value: moneyChange(row.deltaHigh), name: 'at ' + shown(row, row.high) + ', ' + words.name.toLowerCase() + ' ' + money(row.valueHigh) },
+            { color: 'c2', value: moneyChange(row.deltaLow), name: 'at ' + shown(row, row.low) + ', ' + words.name.toLowerCase() + ' ' + money(row.valueLow) }]);
           placeTip(tip, x, y, fig.body.clientWidth, fig.body.clientHeight);
         };
         const atPointer = e => { const box = fig.body.getBoundingClientRect(); reveal(e.clientX - box.left, e.clientY - box.top); };
@@ -1964,13 +2073,13 @@
       const notes = [];
       if (moving.length > top.length) notes.push('The chart shows the ' + top.length + ' assumptions with the largest effect. The table lists all of them.');
       if (still.length) {
-        notes.push('A ' + percent + ' change in these assumptions does not change net profit in this scenario: ' +
+        notes.push('A ' + percent + ' change in these assumptions does not change ' + words.the + ' in this scenario: ' +
           still.map(row => name(row) + (row.low === row.high ? ' (currently ' + shown(row, row.base) + ')' : '')).join(', ') + '.');
       }
       tip.hidden = true;
       fig.body.replaceChildren(
         el('div', { class: 'tornado' },
-          el('div', { class: 't-head' }, el('span', { text: 'Assumption and the two values tested' }), el('span', { text: 'Change in net profit' }), el('span', { text: 'Range' })),
+          el('div', { class: 't-head' }, el('span', { text: 'Assumption and the two values tested' }), el('span', { text: 'Change in ' + words.name.toLowerCase() }), el('span', { text: 'Range' })),
           el('div', { class: 't-rows' },
             el('div', { class: 't-grid', 'aria-hidden': 'true' }, scale.ticks.map(t => el('i', { class: Math.abs(t) < scale.step / 1000 ? 'zero' : null, style: 'left:' + r2(pos(t)) + '%' }))),
             list),
@@ -2000,12 +2109,29 @@
       const s = sim.series;
       const sum = state.summary;
       const staff = v => num(v, sim.inputs.allow_fractional_staff ? 2 : 0);
+      // Without a payment delay, cash flow equals net profit and the cash flow tables are left out.
+      const delayed = sim.inputs.payment_delay > 0;
+      const end = 'month ' + sim.months;
+      const years = M.yearly(sim);
+      const yearName = r => (r.months < 12 ? r.year + ' (' + r.months + ' months)' : String(r.year));
 
       $('yearly').replaceChildren(buildTable(
         ['Year', 'Revenue', 'Staff costs', 'Other costs', 'Total costs', 'Net profit', 'Cumulative net profit', 'Active studies', 'Assistants / coordinators'],
-        M.yearly(sim).map(r => [r.months < 12 ? r.year + ' (' + r.months + ' months)' : String(r.year), money(r.revenue), money(r.costStaff), money(r.costOther),
+        years.map(r => [yearName(r), money(r.revenue), money(r.costStaff), money(r.costOther),
           money(r.costs), cash(r.net), cash(r.cumulative), num(r.active, 2), staff(r.ra) + ' / ' + staff(r.coordinators)]),
         ['Total', money(sum.revenue), money(sum.costStaff), money(sum.costOther), money(sum.costs), cash(sum.netProfit), cash(sum.finalCumulative), '', '']));
+
+      $('yearly-cash-box').hidden = !delayed;
+      $('monthly-cash-box').hidden = !delayed;
+      if (delayed) {
+        const cashHead = ['Revenue earned', 'Payments received', 'Total costs', 'Net cash flow', 'Cumulative cash flow', 'Due from sponsors'];
+        $('yearly-cash').replaceChildren(buildTable(['Year'].concat(cashHead),
+          years.map(r => [yearName(r), money(r.revenue), money(r.received), money(r.costs), cash(r.received - r.costs), cash(r.cashCumulative), money(r.due)]),
+          ['Total', money(sum.revenue), money(sum.received), money(sum.costs), cash(sum.finalCash), cash(sum.finalCash), money(sum.dueAtEnd)]));
+        $('monthly-cash').replaceChildren(buildTable(['Month'].concat(cashHead),
+          indexes(sim.months).map(i => [String(i + 1), money(s.revenue[i]), money(s.received[i]), money(s.costs[i]),
+            cash(s.cashFlow[i]), cash(s.cashCumulative[i]), money(s.due[i])])));
+      }
 
       const item = (label, value, cls) => {
         const rich = typeof value === 'object';
@@ -2018,7 +2144,9 @@
           item('Patients recruited', num(sum.patients, 1)),
           item('Revenue before overhead', money(sum.grossRevenue)),
           item('Institutional overhead', money(sum.overhead)),
-          item('Revenue', money(sum.revenue), 'sum')),
+          item('Revenue', money(sum.revenue), 'sum'),
+          delayed ? item('Payments received', money(sum.received)) : null,
+          delayed ? item('Due from sponsors at ' + end, money(sum.dueAtEnd)) : null),
         el('dl', {},
           item('Research assistant salaries and benefits', money(sum.costRA)),
           item('Coordinator salaries and benefits', money(sum.costCoordinators)),
@@ -2028,7 +2156,8 @@
           item('Study initiation and closeout costs', money(sum.costStartup + sum.costCloseout)),
           item('Fixed costs', money(sum.costFixed)),
           item('Total costs', money(sum.costs), 'sum'),
-          item('Net profit', cash(sum.netProfit), 'sum')));
+          item('Net profit', cash(sum.netProfit), 'sum'),
+          delayed ? item('Cumulative cash flow at ' + end, cash(sum.finalCash), 'sum') : null));
 
       $('monthly').replaceChildren(buildTable(
         ['Month', 'Active studies', 'Patients recruited', 'Research assistants', 'Coordinators', 'Revenue', 'Staff costs', 'Other costs', 'Net profit', 'Cumulative net profit'],
@@ -2175,6 +2304,7 @@
     $('download-csv').addEventListener('click', downloadCsv);
     $('reset').addEventListener('click', resetInputs);
     $('monthly-box').addEventListener('toggle', updatePin);
+    $('monthly-cash-box').addEventListener('toggle', updatePin);
     window.addEventListener('hashchange', () => { readUrl(); PARAMS.forEach(p => syncField(p.key)); openChangedGroups(); selectTab(state.tab, false); recalc(); });
     let resizeTimer = 0;
     window.addEventListener('resize', () => {
