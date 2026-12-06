@@ -37,7 +37,6 @@
       --axis: #c3c2b7;
       --accent: #1f5fb0;
       --accent-fill: #2a78d6;
-      --accent-soft: #e8f0fb;
       --neg: #c43131;
       --good: #0ca30c;
       --bad: #d03b3b;
@@ -69,7 +68,6 @@
         --axis: #3b3b38;
         --accent: #7fb3f0;
         --accent-fill: #3987e5;
-        --accent-soft: #1c2a3f;
         --neg: #ee7f7f;
         --good: #0ca30c;
         --bad: #d03b3b;
@@ -166,9 +164,6 @@
       padding-bottom: 9px;
     }
     .field label { font-size: 14px; line-height: 1.35; }
-    /* A blue dot marks an input that differs from its default. */
-    .dot { display: none; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: var(--accent-fill); vertical-align: middle; transform: translateY(-1px); }
-    .is-changed .dot { display: inline-block; }
     .num {
       box-sizing: content-box;
       min-width: 2ch;
@@ -239,7 +234,6 @@
     .g-text { flex: 1; min-width: 0; }
     .g-title { display: block; font-size: 14.5px; font-weight: 600; line-height: 1.3; }
     .g-sub { display: block; font-size: 12.5px; color: var(--muted); }
-    .badge { flex: none; padding: 2px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; }
     .chev { flex: none; color: var(--muted); transition: transform 0.15s; }
     .group[open] > summary .chev { transform: rotate(180deg); }
     .group-body { padding-bottom: 8px; }
@@ -1384,7 +1378,7 @@
     function renderNotes() {
       Object.keys(NOTES).forEach(key => setText(fields[key].note, NOTES[key](state.inputs)));
     }
-    const groups = {};                                       // group id -> { details, badge }
+    const groups = {};                                       // group id -> its details element
 
     function syncField(key) {
       const p = M.BY_KEY[key];
@@ -1446,7 +1440,7 @@
       const note = NOTES[p.key] ? el('p', { class: 'field-note', id: id + '-note' }) : null;
       if (note) slider.setAttribute('aria-describedby', id + '-note');
       const row = el('div', { class: 'field' },
-        el('label', { for: id, title: p.help + ' Default: ' + display(p, p.def) + '.' }, el('span', { class: 'dot', 'aria-hidden': 'true' }), p.label),
+        el('label', { for: id, title: p.help + ' Default: ' + display(p, p.def) + '.' }, p.label),
         box, slider, note);
       fields[p.key] = { row: row, slider: slider, box: box, note: note };
       return row;
@@ -1457,7 +1451,7 @@
       const check = el('input', { type: 'checkbox', role: 'switch', id: id, 'aria-describedby': id + '-help' });
       check.addEventListener('change', () => setInput(p.key, check.checked));
       const row = el('div', { class: 'toggle' },
-        el('label', { class: 'switch', for: id }, check, el('span', {}, el('span', { class: 'dot', 'aria-hidden': 'true' }), p.label)),
+        el('label', { class: 'switch', for: id }, check, el('span', {}, p.label)),
         el('p', { class: 'help', id: id + '-help', text: p.help }));
       fields[p.key] = { row: row, check: check };
       return row;
@@ -1468,37 +1462,25 @@
         const body = el('div', { class: 'group-body' },
           PARAMS.filter(p => p.group === group.id).map(p => (p.kind === 'toggle' ? toggleField(p) : rangeField(p))));
         if (group.id === 'essentials') { $('inputs').append(body); return; }
-        const badge = el('span', { class: 'badge', hidden: true });
         const details = el('details', { class: 'group', id: 'group-' + group.id },
-          el('summary', {}, el('span', { class: 'g-text' }, el('span', { class: 'g-title', text: group.title }), el('span', { class: 'g-sub', text: group.sub })), badge, chevron()),
+          el('summary', {}, el('span', { class: 'g-text' }, el('span', { class: 'g-title', text: group.title }), el('span', { class: 'g-sub', text: group.sub })), chevron()),
           body);
         details.addEventListener('toggle', updatePin);
-        groups[group.id] = { details: details, badge: badge };
+        groups[group.id] = details;
         $('inputs').append(details);
       });
       PARAMS.forEach(p => syncField(p.key));
     }
 
-    // Marks the inputs that differ from their defaults, and counts them on each closed group.
-    function markChanges() {
-      const count = {};
-      let total = 0;
-      PARAMS.forEach(p => {
-        const changed = state.inputs[p.key] !== p.def;
-        fields[p.key].row.classList.toggle('is-changed', changed);
-        if (changed) { total++; count[p.group] = (count[p.group] || 0) + 1; }
-      });
-      Object.keys(groups).forEach(id => {
-        groups[id].badge.hidden = !count[id];
-        groups[id].badge.textContent = (count[id] || 0) + ' changed';
-      });
-      $('reset').disabled = total === 0;
+    // Reset has nothing to do while every input is at its default.
+    function updateReset() {
+      $('reset').disabled = PARAMS.every(p => state.inputs[p.key] === p.def);
     }
 
     // A shared link can change an input inside a closed group. Open those groups so nothing is hidden.
     function openChangedGroups() {
       Object.keys(groups).forEach(id => {
-        if (PARAMS.some(p => p.group === id && state.inputs[p.key] !== p.def)) groups[id].details.open = true;
+        if (PARAMS.some(p => p.group === id && state.inputs[p.key] !== p.def)) groups[id].open = true;
       });
     }
 
@@ -2482,7 +2464,7 @@
     function recalc() {
       state.sim = M.simulate(state.inputs);
       state.summary = M.summarize(state.sim);
-      markChanges();
+      updateReset();
       renderNotes();
       renderSummary();
       renderCharts();
