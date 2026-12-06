@@ -261,6 +261,8 @@
     }
     .switch input:checked { background: radial-gradient(circle at 27px 50%, #fff 8px, transparent 9px) var(--accent-fill); }
     .help { font-size: 12.5px; line-height: 1.45; color: var(--muted); margin-top: 3px; }
+    /* A line under an input that states what it adds up to with the inputs around it. */
+    .field-note { grid-column: 1 / -1; margin-top: -2px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
 
     /* ---------- Summary: the answer, then three figures ---------- */
     .verdict { font-size: clamp(27px, 2.8vw, 36px); line-height: 1.12; font-weight: 650; letter-spacing: -0.022em; }
@@ -572,6 +574,7 @@
 
       <div class="tabs" id="tabs" role="tablist" aria-label="Results">
         <button type="button" class="tab" role="tab" id="tab-overview" data-tab="overview" aria-controls="panel-overview" aria-selected="true">Overview</button>
+        <button type="button" class="tab" role="tab" id="tab-activity" data-tab="activity" aria-controls="panel-activity" aria-selected="false" tabindex="-1">Activity</button>
         <button type="button" class="tab" role="tab" id="tab-costs" data-tab="costs" aria-controls="panel-costs" aria-selected="false" tabindex="-1">Revenue and costs</button>
         <button type="button" class="tab" role="tab" id="tab-staffing" data-tab="staffing" aria-controls="panel-staffing" aria-selected="false" tabindex="-1">Staffing</button>
         <button type="button" class="tab" role="tab" id="tab-sensitivity" data-tab="sensitivity" aria-controls="panel-sensitivity" aria-selected="false" tabindex="-1">Sensitivity</button>
@@ -581,6 +584,12 @@
 
       <section class="panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
         <div class="card block" id="chart-cumulative"></div>
+      </section>
+
+      <section class="panel" id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" tabindex="0" hidden>
+        <div class="card block" id="chart-studies"></div>
+        <div class="card block" id="chart-patients"></div>
+        <div class="card block" id="chart-revenue"></div>
       </section>
 
       <section class="panel" id="panel-costs" role="tabpanel" aria-labelledby="tab-costs" tabindex="0" hidden>
@@ -600,7 +609,7 @@
 
       <section class="panel" id="panel-tables" role="tabpanel" aria-labelledby="tab-tables" tabindex="0" hidden>
         <div class="card block">
-          <div class="fig-head"><h3>Annual results <span class="hint">Active studies and staff are year-end counts</span></h3></div>
+          <div class="fig-head"><h3>Annual results <span class="hint">Studies and staff are year-end counts</span></h3></div>
           <section class="table-scroll" id="yearly" tabindex="0" aria-label="Annual results"></section>
         </div>
         <!-- The two cash flow tables show only when there is a payment delay. Without one, cash flow equals net profit. -->
@@ -635,9 +644,14 @@
       <section class="panel" id="panel-about" role="tabpanel" aria-labelledby="tab-about" tabindex="0" hidden>
         <div class="card prose">
           <h3>The model</h3>
-          <p>The simulator forecasts monthly revenue, costs and staffing for a new clinical trial unit. Studies start at a constant rate, every active study recruits patients at a constant rate, and staffing rises with the number of active studies. The model calculates net profit for each month and accumulates it over the forecast.</p>
+          <p>The simulator forecasts monthly revenue, costs and staffing for a new clinical trial unit. Studies start at a constant rate. Each study recruits patients at a constant rate during its recruitment period, then follows the patients it recruited until it closes. Sponsors pay part of each per patient payment at recruitment and the rest over the months of follow-up. Staffing rises with the number of studies recruiting and, to a lesser degree, with the number in follow-up. The model calculates net profit for each month and accumulates it over the forecast.</p>
           <p>Sponsors pay some months after the unit earns the revenue, while the unit pays its costs as they arise. The model therefore also tracks cash flow: payments received less costs paid. Break-even and the funding requirement are based on cash flow, and net profit on revenue earned.</p>
-          <p>All figures, charts and tables recalculate when an assumption changes. The first six assumptions have the largest effect on net profit at the default values. The seventh, the sponsor payment delay, does not change net profit, but it has a large effect on break-even and the funding requirement. The remaining assumptions are in the three groups below them. Copy link stores the current assumptions in a URL that can be shared.</p>
+          <p>All figures, charts and tables recalculate when an assumption changes. Six of the primary assumptions have the largest effect on net profit at the default values: new studies per year, the recruitment period, patients per study per month, the per patient payment, the per patient expenses and institutional overhead. The other two, the follow-up period and the sponsor payment delay, mainly change when money arrives rather than how much, which moves break-even and the funding requirement. The remaining assumptions are in the four groups below them. Copy link stores the current assumptions in a URL that can be shared.</p>
+
+          <h3>Studies with and without follow-up</h3>
+          <p>Some studies recruit until they close. Others, such as most outcome trials in nephrology, close recruitment and then follow their patients for months or years, and the sponsor pays for each follow-up visit. For the first kind, set the follow-up period to zero. For the second, set it to the time between the end of recruitment and closeout.</p>
+          <p>For a mix of the two, use averages across the studies. Where the two kinds differ only in how long they last, the averages give the same monthly revenue, costs and staffing as the mix once the unit reaches a steady state. Before then, results based on averages are approximate. When the kinds differ only in their follow-up period, they are usually cautious: break-even comes later, and the funding requirement is higher, than for the mix itself.</p>
+          <p>The per patient payment is the total for all of the visits of a patient, averaged over the patients of a study. Because every study follows its patients until it closes, a patient recruited early is followed longer and brings more than one recruited late.</p>
 
           <h3>Summary measures</h3>
           <dl class="defs">
@@ -660,9 +674,28 @@
           <h4>Studies and patients</h4>
           <div class="formula">
             <p>New studies per month = New studies per year ÷ 12</p>
+            <p>Study duration = Recruitment period + Follow-up after recruitment closes</p>
             <p>Active studies in month M = New studies per month × (M or the study duration, whichever is smaller)</p>
+            <p>Studies recruiting in month M = New studies per month × (M or the recruitment period, whichever is smaller)</p>
+            <p>Studies in follow-up = Active studies − Studies recruiting</p>
             <p>Studies closed in month M = New studies per month, once M is greater than the study duration</p>
-            <p>Patients recruited = Active studies × Patients per study per month</p>
+            <p class="gap">Patients recruited = Studies recruiting × Patients per study per month</p>
+            <p>Patients in follow-up in month M = Patients recruited before month M by studies still active in month M</p>
+          </div>
+
+          <h4>Per patient payment and expenses</h4>
+          <p>A patient recruited in the first month of a study is followed for the rest of the study, and one recruited in the last month of recruitment for the follow-up period alone. Recruitment is even, so the average lies halfway between. Every patient in follow-up brings the same amount each month, set so that the average patient brings the full per patient payment.</p>
+          <div class="formula">
+            <p>Average follow-up = Follow-up after recruitment closes + (Recruitment period − 1) ÷ 2</p>
+            <p>Payment at recruitment = Per patient payment × Share at recruitment</p>
+            <p>Payment per month of follow-up = Per patient payment × (1 − Share at recruitment) ÷ Average follow-up</p>
+            <p>Per patient expenses are split between recruitment and follow-up in the same way.</p>
+            <p class="gap">With a $30,000 payment, 25% at recruitment, a 24-month recruitment period and 12 months of follow-up after it:</p>
+            <p>Average follow-up = 12 + 23 ÷ 2 = 23.5 months</p>
+            <p>Payment at recruitment = $7,500, then $22,500 ÷ 23.5 = $957.45 per month of follow-up</p>
+            <p>A patient recruited in month 1 of the study is followed for 35 months: $7,500 + 35 × $957.45 = $41,011</p>
+            <p>A patient recruited in month 24 is followed for 12 months: $7,500 + 12 × $957.45 = $18,989</p>
+            <p>The average over the 24 months of recruitment is $30,000.</p>
           </div>
 
           <h4>Inflation and salary increases</h4>
@@ -678,15 +711,16 @@
 
           <h4>Revenue</h4>
           <div class="formula">
-            <p>Revenue before overhead = (New studies × Revenue per study initiation + Patients recruited × Per patient payment + Studies closed × Revenue per study closeout) × Inflation factor</p>
+            <p>Revenue before overhead = (New studies × Revenue per study initiation + Patients recruited × Payment at recruitment + Patients in follow-up × Payment per month of follow-up + Studies closed × Revenue per study closeout) × Inflation factor</p>
             <p>Institutional overhead = Revenue before overhead × Institutional overhead rate</p>
             <p>Revenue = Revenue before overhead − Institutional overhead</p>
           </div>
 
           <h4>Staff</h4>
           <div class="formula">
-            <p>Research assistants = Active studies ÷ Studies per research assistant</p>
-            <p>Coordinators = Active studies ÷ Studies per coordinator</p>
+            <p>Staffing load = Studies recruiting + Studies in follow-up × Staff workload in follow-up</p>
+            <p>Research assistants = Staffing load ÷ Studies per research assistant</p>
+            <p>Coordinators = Staffing load ÷ Studies per coordinator</p>
             <p>Both are rounded up to whole positions unless fractional positions are allowed.</p>
             <p class="gap">Salaries and benefits = Staff × Monthly salary × Salary factor × (1 + Benefits rate)</p>
             <p>Severance accrual = Salaries and benefits × Severance accrual rate</p>
@@ -697,7 +731,7 @@
           <h4>Other costs</h4>
           <div class="formula">
             <p>Study initiation costs = New studies × Cost per study initiation × Inflation factor</p>
-            <p>Per patient expenses = Patients recruited × Per patient expenses × Inflation factor</p>
+            <p>Per patient expenses = (Patients recruited × Expenses at recruitment + Patients in follow-up × Expenses per month of follow-up) × Inflation factor</p>
             <p>Study closeout costs = Studies closed × Cost per study closeout × Inflation factor</p>
             <p>Fixed costs = Monthly fixed costs × Inflation factor</p>
           </div>
@@ -721,11 +755,12 @@
           <h3>Simplifying assumptions</h3>
           <ul>
             <li>New studies start at a constant rate, so the model counts fractions of a study. Four studies per year is one third of a study each month.</li>
-            <li>Every active study recruits at the same rate for its full duration.</li>
-            <li>The unit earns the per patient payment and incurs the per patient expenses in the month it recruits the patient.</li>
+            <li>Every study recruits at the same rate throughout its recruitment period and follows all of its patients until it closes, as event-driven trials do. Where each patient is followed for a fixed time instead, revenue arrives somewhat sooner than the model shows.</li>
+            <li>Every patient in follow-up brings the same payment and expenses in each month of follow-up. In practice visits fall monthly or quarterly, and sponsors pay for each completed visit.</li>
+            <li>A study in follow-up needs a fixed share of the staff time of a recruiting study, whatever the number of patients it follows.</li>
             <li>Sponsors pay all revenue, including study initiation and closeout fees, after the same delay. The unit pays all costs in the month it incurs them.</li>
             <li>The institution deducts its overhead from all revenue before the unit receives it.</li>
-            <li>Inflation and salary increases take effect annually, from the first month of year 2.</li>
+            <li>Inflation and salary increases take effect annually, from the first month of year 2. Revenue rises with inflation too, including payments for patients already in follow-up. Many study budgets are fixed when the study starts, so long studies may earn somewhat less than shown.</li>
             <li>Staff numbers do not fall during the forecast.</li>
             <li>The model records severance accrual as a staff cost, and as cash paid, in the month of accrual.</li>
           </ul>
@@ -734,7 +769,7 @@
     </main>
   </div>
 
-  <footer class="wrap app-footer">Last updated December 5, 2026</footer>
+  <footer class="wrap app-footer">Last updated December 6, 2026</footer>
   <div class="toast" id="toast" role="status" hidden></div>
 
   <!-- =====================================================================
@@ -748,6 +783,7 @@
     // The first group is always in view. The others open on request.
     const GROUPS = [
       { id: 'essentials', title: 'Primary assumptions', sub: '' },
+      { id: 'followup', title: 'Patient follow-up', sub: 'Payment timing and staff time after recruitment' },
       { id: 'fees', title: 'Study initiation and closeout', sub: 'Fees and costs per study' },
       { id: 'staff', title: 'Staffing', sub: 'Salaries, workload and benefits' },
       { id: 'finance', title: 'Forecast and finance', sub: 'Length, inflation and fixed costs' }
@@ -766,24 +802,34 @@
       { key: 'new_studies_per_year', group: 'essentials', label: 'New studies per year', kind: 'count',
         min: 1, max: 20, step: 1, decimals: 1, def: 4,
         help: 'Number of studies the unit starts each year. Starts are spread evenly across the months.' },
-      { key: 'study_duration', group: 'essentials', label: 'Study duration', kind: 'count', unit: ['month', 'months'],
+      { key: 'recruitment_months', group: 'essentials', label: 'Recruitment period', kind: 'count', unit: ['month', 'months'],
         min: 1, max: 60, step: 1, decimals: 0, def: 24, whole: true, hardMin: 1,
-        help: 'Number of months each study remains active and recruits patients. Closeout follows in the next month.' },
+        help: 'Number of months each study recruits patients, from the month it starts.' },
+      { key: 'followup_months', group: 'essentials', label: 'Follow-up after recruitment closes', short: 'Follow-up after recruitment', kind: 'count', unit: ['month', 'months'],
+        min: 0, max: 60, step: 1, decimals: 0, def: 12, whole: true,
+        help: 'Number of months each study continues after recruitment closes, while the unit follows the patients it recruited. Closeout follows in the next month. Zero describes a study that recruits until it closes. For a mix of designs, use the average.' },
       { key: 'patients_per_month', group: 'essentials', label: 'Patients per study per month', kind: 'count',
         min: 0, max: 5, step: 0.1, decimals: 2, def: 0.3,
-        help: 'Average number of patients each active study recruits per month.' },
+        help: 'Average number of patients each study recruits per month during its recruitment period.' },
       { key: 'per_patient_payment', group: 'essentials', label: 'Per patient payment', kind: 'money',
         min: 0, max: 50000, step: 1000, decimals: 0, def: 30000,
-        help: 'Amount the sponsor pays for each patient recruited, before institutional overhead.' },
+        help: 'Average total the sponsor pays for each patient recruited, for all study visits, before institutional overhead.' },
       { key: 'per_patient_expense', group: 'essentials', label: 'Per patient expenses', kind: 'money',
         min: 0, max: 20000, step: 500, decimals: 0, def: 10000,
-        help: 'Cost of each patient recruited, excluding staff costs.' },
+        help: 'Average total cost of each patient recruited, for all study visits, excluding staff costs.' },
       { key: 'institute_overhead', group: 'essentials', label: 'Institutional overhead', kind: 'percent',
         min: 0, max: 50, step: 1, decimals: 2, def: 30, hardMax: 100,
         help: 'Share of all study revenue retained by the institution. The unit receives the remainder.' },
       { key: 'payment_delay', group: 'essentials', label: 'Sponsor payment delay', kind: 'count', unit: ['month', 'months'],
         min: 0, max: 12, step: 0.5, decimals: 1, def: 3, hardMax: 120,
         help: 'Average number of months between earning revenue and receiving it from the sponsor. Sponsors usually pay in arrears, often quarterly. The unit pays its costs in the month it incurs them. A value typed in days, such as 45 days, is converted to months.' },
+
+      { key: 'recruitment_share', group: 'followup', label: 'Share of per patient payment and expenses at recruitment', short: 'Share at recruitment', kind: 'percent',
+        min: 0, max: 100, step: 5, decimals: 2, def: 25, hardMax: 100,
+        help: 'Share of the per patient payment and expenses that falls in the month the patient is recruited, for the screening and baseline visits. The rest falls evenly over the months of follow-up. At 100%, all of it falls in the month of recruitment.' },
+      { key: 'followup_workload', group: 'followup', label: 'Staff workload in follow-up (% of a recruiting study)', short: 'Staff workload in follow-up', kind: 'percent',
+        min: 0, max: 100, step: 5, decimals: 2, def: 40,
+        help: 'Staff time a study needs after recruitment closes, as a percentage of the time it needs while recruiting. Follow-up visits, data entry and monitoring continue, but prescreening, screening and consent stop.' },
 
       { key: 'startup_revenue', group: 'fees', label: 'Revenue per study initiation', kind: 'money',
         min: 0, max: 10000, step: 500, decimals: 0, def: 4000,
@@ -806,10 +852,10 @@
         help: 'Starting monthly salary of one coordinator, before benefits.' },
       { key: 'studies_per_ra', group: 'staff', label: 'Studies per research assistant', kind: 'count',
         min: 1, max: 10, step: 0.5, decimals: 1, def: 5, hardMin: 0.1,
-        help: 'Number of active studies one research assistant can support.' },
+        help: 'Number of recruiting studies one research assistant can support. A study in follow-up counts in proportion to its staff workload.' },
       { key: 'studies_per_coordinator', group: 'staff', label: 'Studies per coordinator', kind: 'count',
         min: 1, max: 15, step: 0.5, decimals: 1, def: 10, hardMin: 0.1,
-        help: 'Number of active studies one coordinator can support.' },
+        help: 'Number of recruiting studies one coordinator can support. A study in follow-up counts in proportion to its staff workload.' },
       { key: 'annual_raise', group: 'staff', label: 'Annual salary increase above inflation', short: 'Annual salary increase', kind: 'percent',
         min: 0, max: 10, step: 0.5, decimals: 2, def: 2,
         help: 'Salary increase in excess of inflation, applied each year from year 2.' },
@@ -870,16 +916,24 @@
     // above a whole number (2.0000000000000004), which must not count as a third position.
     const wholePositions = needed => Math.ceil(needed - 1e-9);
 
-    const SERIES = ['month', 'year', 'active', 'started', 'completed', 'patients', 'ra', 'coordinators',
-      'grossRevenue', 'overhead', 'revStartup', 'revPatients', 'revCloseout', 'revenue',
+    const SERIES = ['month', 'year', 'active', 'recruiting', 'followUp', 'started', 'completed', 'patients', 'followUpPatients',
+      'workload', 'ra', 'coordinators',
+      'grossRevenue', 'overhead', 'revStartup', 'revRecruited', 'revFollowUp', 'revPatients', 'revCloseout', 'revenue',
       'costRA', 'costCoordinators', 'costSeverance', 'costStaffAdmin', 'costStaff',
-      'costStartup', 'costPatients', 'costCloseout', 'costFixed', 'costOther', 'costs', 'net', 'cumulative',
-      'received', 'cashFlow', 'cashCumulative', 'due'];
+      'costStartup', 'costRecruited', 'costFollowUp', 'costPatients', 'costCloseout', 'costFixed', 'costOther', 'costs',
+      'net', 'cumulative', 'received', 'cashFlow', 'cashCumulative', 'due'];
+
+    // Average number of months a patient is followed after the month of recruitment. Every study
+    // follows its patients until it closes, so a patient recruited in the first month of a study is
+    // followed for the rest of the study, and one recruited in the last month of recruitment for
+    // the follow-up period alone. Recruitment is even, so the average lies halfway between.
+    const averageFollowUp = p => p.followup_months + (p.recruitment_months - 1) / 2;
 
     function simulate(rawInputs) {
       const p = clean(rawInputs);
       const months = p.total_months;
-      const duration = p.study_duration;
+      const recruitment = p.recruitment_months;
+      const duration = recruitment + p.followup_months;    // months each study is open
       const startsPerMonth = p.new_studies_per_year / 12;
       const inflation = 1 + p.inflation_rate / 100;
       const raise = 1 + p.annual_raise / 100;
@@ -889,6 +943,15 @@
       // A delay of 2.5 months pays half of each amount 2 months after it is earned and half 3 months after.
       const delayWhole = Math.floor(p.payment_delay);
       const delayPart = p.payment_delay - delayWhole;
+      // Per patient payment and expenses. A share falls in the month of recruitment. The rest falls
+      // as an equal amount in each month a patient is followed, the same for every patient, as visit
+      // fees are. The amount is set so that the average patient brings the full per patient figure:
+      // patients recruited early in a study bring more than that, and those recruited late less.
+      // With no follow-up at all, everything falls in the month of recruitment.
+      const followUpMonths = averageFollowUp(p);
+      const atRecruitment = followUpMonths > 0 ? p.recruitment_share / 100 : 1;
+      const perFollowUpMonth = followUpMonths > 0 ? (1 - atRecruitment) / followUpMonths : 0;
+      const followUpLoad = p.followup_workload / 100;   // staff time of a study in follow-up, per recruiting study
 
       const s = {};
       SERIES.forEach(name => { s[name] = new Array(months); });
@@ -905,26 +968,43 @@
         const inflationFactor = Math.pow(inflation, yearsElapsed);
         const salaryFactor = inflationFactor * Math.pow(raise, yearsElapsed);
 
-        // Studies. A study started in month k is active for months k to k + duration - 1
-        // and closes in month k + duration.
+        // Studies. A study started in month k recruits in months k to k + recruitment - 1,
+        // follows its patients until month k + duration - 1 and closes in month k + duration.
+        // Studies start every month, so the studies open this month are aged 0 to open - 1 months.
+        const open = Math.min(month, duration);
+        const recruitingAges = Math.min(month, recruitment);
         const started = startsPerMonth;
         const completed = month > duration ? startsPerMonth : 0;
-        const active = Math.min(month, duration) * startsPerMonth;
-        const patients = active * p.patients_per_month;
+        const active = open * startsPerMonth;
+        const recruiting = recruitingAges * startsPerMonth;
+        const followUp = (open - recruitingAges) * startsPerMonth;    // recruitment closed, not yet closed out
+        const patients = recruiting * p.patients_per_month;            // recruited this month
 
-        // Staff. Headcount never falls.
-        const raNeeded = active / p.studies_per_ra;
-        const coordinatorsNeeded = active / p.studies_per_coordinator;
+        // Patients in follow-up: those recruited in earlier months by the studies still open.
+        // A study aged a months has recruited in min(a, recruitment) earlier months.
+        const recruitedEarlier = open <= recruitment + 1
+          ? open * (open - 1) / 2
+          : recruitment * (recruitment + 1) / 2 + recruitment * (open - 1 - recruitment);
+        const followUpPatients = startsPerMonth * p.patients_per_month * recruitedEarlier;
+
+        // Staff. A study in follow-up needs part of the staff time of a recruiting study.
+        // Headcount never falls.
+        const workload = recruiting + followUp * followUpLoad;
+        const raNeeded = workload / p.studies_per_ra;
+        const coordinatorsNeeded = workload / p.studies_per_coordinator;
         ra = Math.max(ra, p.allow_fractional_staff ? raNeeded : wholePositions(raNeeded));
         coordinators = Math.max(coordinators, p.allow_fractional_staff ? coordinatorsNeeded : wholePositions(coordinatorsNeeded));
 
         // Revenue. The institution takes its overhead before the unit receives anything.
         const grossStartup = started * p.startup_revenue * inflationFactor;
-        const grossPatients = patients * p.per_patient_payment * inflationFactor;
+        const grossRecruited = patients * p.per_patient_payment * atRecruitment * inflationFactor;
+        const grossFollowUp = followUpPatients * p.per_patient_payment * perFollowUpMonth * inflationFactor;
         const grossCloseout = completed * p.closeout_revenue * inflationFactor;
-        const grossRevenue = grossStartup + grossPatients + grossCloseout;
+        const grossRevenue = grossStartup + grossRecruited + grossFollowUp + grossCloseout;
         const revStartup = grossStartup * kept;
-        const revPatients = grossPatients * kept;
+        const revRecruited = grossRecruited * kept;
+        const revFollowUp = grossFollowUp * kept;
+        const revPatients = revRecruited + revFollowUp;
         const revCloseout = grossCloseout * kept;
         const revenue = revStartup + revPatients + revCloseout;
 
@@ -937,7 +1017,9 @@
 
         // Other costs.
         const costStartup = started * p.startup_cost * inflationFactor;
-        const costPatients = patients * p.per_patient_expense * inflationFactor;
+        const costRecruited = patients * p.per_patient_expense * atRecruitment * inflationFactor;
+        const costFollowUp = followUpPatients * p.per_patient_expense * perFollowUpMonth * inflationFactor;
+        const costPatients = costRecruited + costFollowUp;
         const costCloseout = completed * p.closeout_cost * inflationFactor;
         const costFixed = p.fixed_costs * inflationFactor;
         const costOther = costStartup + costPatients + costCloseout + costFixed;
@@ -957,14 +1039,20 @@
         s.month[i] = month;
         s.year[i] = yearsElapsed + 1;
         s.active[i] = active;
+        s.recruiting[i] = recruiting;
+        s.followUp[i] = followUp;
         s.started[i] = started;
         s.completed[i] = completed;
         s.patients[i] = patients;
+        s.followUpPatients[i] = followUpPatients;
+        s.workload[i] = workload;
         s.ra[i] = ra;
         s.coordinators[i] = coordinators;
         s.grossRevenue[i] = grossRevenue;
         s.overhead[i] = grossRevenue - revenue;
         s.revStartup[i] = revStartup;
+        s.revRecruited[i] = revRecruited;
+        s.revFollowUp[i] = revFollowUp;
         s.revPatients[i] = revPatients;
         s.revCloseout[i] = revCloseout;
         s.revenue[i] = revenue;
@@ -974,6 +1062,8 @@
         s.costStaffAdmin[i] = costStaffAdmin;
         s.costStaff[i] = costStaff;
         s.costStartup[i] = costStartup;
+        s.costRecruited[i] = costRecruited;
+        s.costFollowUp[i] = costFollowUp;
         s.costPatients[i] = costPatients;
         s.costCloseout[i] = costCloseout;
         s.costFixed[i] = costFixed;
@@ -1031,10 +1121,15 @@
         netProfit: total('net'),
         studiesStarted: total('started'),
         studiesCompleted: total('completed'),
-        patients: total('patients')
+        patients: total('patients'),
+        followUpPatientMonths: total('followUpPatients'),
+        studyMonths: sim.inputs.recruitment_months + sim.inputs.followup_months,
+        averageFollowUp: averageFollowUp(sim.inputs)
       };
-      ['grossRevenue', 'overhead', 'revenue', 'costRA', 'costCoordinators', 'costSeverance', 'costStaffAdmin', 'costStaff',
-        'costStartup', 'costPatients', 'costCloseout', 'costFixed', 'costOther', 'costs', 'received'].forEach(name => { out[name] = total(name); });
+      ['grossRevenue', 'overhead', 'revStartup', 'revRecruited', 'revFollowUp', 'revPatients', 'revCloseout', 'revenue',
+        'costRA', 'costCoordinators', 'costSeverance', 'costStaffAdmin', 'costStaff',
+        'costStartup', 'costRecruited', 'costFollowUp', 'costPatients', 'costCloseout', 'costFixed', 'costOther', 'costs',
+        'received'].forEach(name => { out[name] = total(name); });
       return out;
     }
 
@@ -1058,7 +1153,10 @@
           cashCumulative: s.cashCumulative[end - 1],
           due: s.due[end - 1],
           patients: add('patients'),
+          followUpPatients: s.followUpPatients[end - 1],
           active: s.active[end - 1],
+          recruiting: s.recruiting[end - 1],
+          followUp: s.followUp[end - 1],
           ra: s.ra[end - 1],
           coordinators: s.coordinators[end - 1]
         });
@@ -1114,14 +1212,18 @@
     // [column heading, series name, decimals]
     const CSV_COLUMNS = [
       ['Month', 'month', 0], ['Year', 'year', 0],
-      ['Active studies', 'active', 4], ['Studies started', 'started', 4], ['Studies completed', 'completed', 4],
-      ['Patients recruited', 'patients', 4], ['Research assistants', 'ra', 4], ['Coordinators', 'coordinators', 4],
+      ['Active studies', 'active', 4], ['Studies recruiting', 'recruiting', 4], ['Studies in follow-up', 'followUp', 4],
+      ['Studies started', 'started', 4], ['Studies completed', 'completed', 4],
+      ['Patients recruited', 'patients', 4], ['Patients in follow-up', 'followUpPatients', 4],
+      ['Staff workload (recruiting studies)', 'workload', 4], ['Research assistants', 'ra', 4], ['Coordinators', 'coordinators', 4],
       ['Revenue before overhead', 'grossRevenue', 2], ['Institutional overhead', 'overhead', 2],
-      ['Revenue from study initiation', 'revStartup', 2], ['Revenue from patients', 'revPatients', 2],
+      ['Revenue from study initiation', 'revStartup', 2], ['Revenue from patients recruited', 'revRecruited', 2],
+      ['Revenue from patients in follow-up', 'revFollowUp', 2],
       ['Revenue from study closeout', 'revCloseout', 2], ['Revenue', 'revenue', 2],
       ['Research assistant salaries and benefits', 'costRA', 2], ['Coordinator salaries and benefits', 'costCoordinators', 2],
       ['Severance accrual', 'costSeverance', 2], ['Staff administration', 'costStaffAdmin', 2], ['Staff costs', 'costStaff', 2],
-      ['Study initiation costs', 'costStartup', 2], ['Per patient expenses', 'costPatients', 2],
+      ['Study initiation costs', 'costStartup', 2], ['Per patient expenses at recruitment', 'costRecruited', 2],
+      ['Per patient expenses in follow-up', 'costFollowUp', 2],
       ['Study closeout costs', 'costCloseout', 2], ['Fixed costs', 'costFixed', 2], ['Other costs', 'costOther', 2],
       ['Total costs', 'costs', 2], ['Net profit', 'net', 2], ['Cumulative net profit', 'cumulative', 2],
       ['Payments received', 'received', 2], ['Net cash flow', 'cashFlow', 2], ['Cumulative cash flow', 'cashCumulative', 2],
@@ -1150,13 +1252,15 @@
     function decode(text) {
       const out = Object.assign({}, DEFAULTS);
       const query = new URLSearchParams(String(text || '').replace(/^[#?]/, ''));
+      // Links made before studies had a follow-up period call the recruitment period study_duration.
+      if (query.has('study_duration') && !query.has('recruitment_months')) query.set('recruitment_months', query.get('study_duration'));
       PARAMS.forEach(p => { if (query.has(p.key)) out[p.key] = fit(p.key, query.get(p.key)); });
       return out;
     }
 
     root.TrialUnitModel = {
       GROUPS: GROUPS, PARAMS: PARAMS, BY_KEY: BY_KEY, DEFAULTS: DEFAULTS, CSV_COLUMNS: CSV_COLUMNS, MEASURES: MEASURES,
-      clean: clean, fit: fit, simulate: simulate, summarize: summarize, yearly: yearly,
+      clean: clean, fit: fit, simulate: simulate, summarize: summarize, yearly: yearly, averageFollowUp: averageFollowUp,
       sensitivity: sensitivity, toCsv: toCsv, encode: encode, decode: decode
     };
   })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -1171,7 +1275,7 @@
 
     const M = window.TrialUnitModel;
     const PARAMS = M.PARAMS;
-    const TABS = ['overview', 'costs', 'staffing', 'sensitivity', 'tables', 'about'];
+    const TABS = ['overview', 'activity', 'costs', 'staffing', 'sensitivity', 'tables', 'about'];
     const OLDER_TABS = { yearly: 'tables', monthly: 'tables' };   // names used in links made before these two were merged
     const state = { inputs: Object.assign({}, M.DEFAULTS), tab: 'overview', sim: null, summary: null };
 
@@ -1248,7 +1352,21 @@
     }
 
     /* ---------- Assumptions ---------- */
-    const fields = {};                                       // key -> { row, slider, box } or { row, check }
+    const fields = {};                                       // key -> { row, slider, box, note } or { row, check }
+
+    // Lines under an input that state what it adds up to with the inputs around it.
+    const monthCount = v => counted(num(v, 1), v, 'month', 'months');
+    const NOTES = {
+      followup_months: inputs => {
+        const length = inputs.recruitment_months + inputs.followup_months;
+        const average = M.averageFollowUp(inputs);
+        return (inputs.followup_months > 0 ? 'Each study lasts ' + monthCount(length) + ' in all.' : 'Each study recruits until it closes, after ' + monthCount(length) + '.') +
+          (average > 0 ? ' On average a patient is followed for ' + monthCount(average) + ' after recruitment.' : ' Patients are not followed after recruitment.');
+      }
+    };
+    function renderNotes() {
+      Object.keys(NOTES).forEach(key => setText(fields[key].note, NOTES[key](state.inputs)));
+    }
     const groups = {};                                       // group id -> { details, badge }
 
     function syncField(key) {
@@ -1308,10 +1426,12 @@
           box.select();
         }
       });
+      const note = NOTES[p.key] ? el('p', { class: 'field-note', id: id + '-note' }) : null;
+      if (note) slider.setAttribute('aria-describedby', id + '-note');
       const row = el('div', { class: 'field' },
         el('label', { for: id, title: p.help + ' Default: ' + display(p, p.def) + '.' }, el('span', { class: 'dot', 'aria-hidden': 'true' }), p.label),
-        box, slider);
-      fields[p.key] = { row: row, slider: slider, box: box };
+        box, slider, note);
+      fields[p.key] = { row: row, slider: slider, box: box, note: note };
       return row;
     }
 
@@ -1624,7 +1744,7 @@
         if (!spec) return false;
         setLegend(fig, spec.legend || []);
         if (fig.showTable) {
-          fig.table.replaceChildren(buildTable(spec.table.head, indexes(spec.n).map(spec.table.row)));
+          fig.table.replaceChildren(buildTable(spec.table.head, indexes(spec.n).map(spec.table.row), spec.table.foot));
           return false;
         }
         const W = Math.floor(plot.clientWidth);
@@ -1861,11 +1981,14 @@
     const chart = {};
     function buildCharts() {
       chart.cumulative = createChart('chart-cumulative', 'Cumulative cash flow', 'Payments received less costs paid since month 1', [240, 0.42, 420], 'money');
+      chart.studies = createChart('chart-studies', 'Active studies', 'Open studies in each month, by phase', [150, 0.2, 240], 'count');
+      chart.patients = createChart('chart-patients', 'Patients in active studies', 'Recruited in the month, and followed from earlier months', [150, 0.2, 240], 'count');
+      chart.revenue = createChart('chart-revenue', 'Monthly revenue by activity', 'Net of institutional overhead, in the month earned', [180, 0.24, 300], 'money');
       chart.costs = createChart('chart-costs', 'Monthly revenue and costs', 'Revenue is net of institutional overhead, in the month earned', [200, 0.27, 320], 'money');
       chart.monthly = createChart('chart-monthly', 'Monthly net profit', 'Revenue minus costs in each month', [120, 0.15, 170], 'money');
       chart.headcount = createChart('chart-headcount', 'Staff employed', 'Positions filled in each month', [130, 0.16, 190], 'count');
       chart.staffcosts = createChart('chart-staffcosts', 'Monthly staff costs', 'Salaries and benefits, severance accrual and administration', [160, 0.22, 260], 'money');
-      chartGroups.push([chart.cumulative], [chart.costs, chart.monthly], [chart.headcount, chart.staffcosts]);
+      chartGroups.push([chart.cumulative], [chart.studies, chart.patients, chart.revenue], [chart.costs, chart.monthly], [chart.headcount, chart.staffcosts]);
     }
 
     function renderCharts() {
@@ -1909,6 +2032,68 @@
         table: {
           head: ['Month', 'Net cash flow in the month', 'Cumulative cash flow'].concat(delayed ? ['Cumulative net profit', 'Due from sponsors'] : []),
           row: i => [String(i + 1), cash(s.cashFlow[i]), cash(s.cashCumulative[i])].concat(delayed ? [cash(s.cumulative[i]), money(s.due[i])] : [])
+        }
+      };
+
+      // Activity. Recruitment is blue, follow-up orange and initiation and closeout green
+      // in all three charts. A part that is zero throughout is left out; the others keep their colours.
+      const studyCount = v => num(v, 2);
+      const patientCount = v => num(v, 1);
+      const studyParts = [
+        { name: 'Recruiting', color: 'c1', values: s.recruiting },
+        { name: 'In follow-up', color: 'c2', values: s.followUp }
+      ].filter(part => used(part.values));
+      chart.studies.spec = {
+        n: n,
+        bars: studyParts,
+        nameBars: true,
+        legend: studyParts.map(part => ({ name: part.name, color: part.color })),
+        describe: 'In month ' + n + ', ' + studyCount(s.recruiting[n - 1]) + ' studies are recruiting and ' + studyCount(s.followUp[n - 1]) + ' are following their patients after recruitment closed.',
+        tip: i => ({ title: monthTitle(i), rows: studyParts.map(part => ({ color: part.color, value: studyCount(part.values[i]), name: part.name }))
+          .concat([{ value: studyCount(s.active[i]), name: 'Active studies', total: true }]) }),
+        table: {
+          head: ['Month', 'Recruiting', 'In follow-up', 'Active studies', 'Studies closed in the month'],
+          row: i => [String(i + 1), studyCount(s.recruiting[i]), studyCount(s.followUp[i]), studyCount(s.active[i]), studyCount(s.completed[i])]
+        }
+      };
+
+      const patientParts = [
+        { name: 'Recruited in the month', short: 'Recruited', color: 'c1', values: s.patients },
+        { name: 'In follow-up', color: 'c2', values: s.followUpPatients }
+      ].filter(part => used(part.values));
+      chart.patients.spec = {
+        n: n,
+        bars: patientParts,
+        nameBars: true,
+        legend: patientParts.map(part => ({ name: part.name, color: part.color })),
+        describe: 'In month ' + n + ', the unit recruits ' + patientCount(s.patients[n - 1]) + ' patients and follows ' + patientCount(s.followUpPatients[n - 1]) + ' recruited earlier.',
+        tip: i => ({ title: monthTitle(i), rows: patientParts.map(part => ({ color: part.color, value: patientCount(part.values[i]), name: part.name }))
+          .concat([{ value: patientCount(s.patients[i] + s.followUpPatients[i]), name: 'Patients in active studies', total: true }]) }),
+        table: {
+          head: ['Month', 'Recruited in the month', 'In follow-up', 'Patients in active studies'],
+          row: i => [String(i + 1), patientCount(s.patients[i]), patientCount(s.followUpPatients[i]), patientCount(s.patients[i] + s.followUpPatients[i])]
+        }
+      };
+
+      const startAndCloseRevenue = s.revStartup.map((v, i) => v + s.revCloseout[i]);
+      const revenueParts = [
+        { name: 'Patient recruitment', short: 'Recruitment', color: 'c1', values: s.revRecruited },
+        { name: 'Patient follow-up', short: 'Follow-up', color: 'c2', values: s.revFollowUp },
+        { name: 'Study initiation and closeout', short: 'Initiation, closeout', color: 'c3', values: startAndCloseRevenue }
+      ].filter(part => used(part.values));
+      const totalOf = values => values.reduce((t, v) => t + v, 0);
+      chart.revenue.spec = {
+        n: n,
+        bars: revenueParts,
+        nameBars: true,
+        legend: revenueParts.map(part => ({ name: part.name, color: part.color })),
+        describe: 'In month ' + n + ', revenue is ' + money(s.revenue[n - 1]) + ', of which ' + money(s.revFollowUp[n - 1]) + ' is for patients in follow-up.',
+        tip: i => ({ title: monthTitle(i), rows: revenueParts.map(part => ({ color: part.color, value: money(part.values[i]), name: part.name }))
+          .concat([{ value: money(s.revenue[i]), name: 'Revenue', total: true }]) }),
+        table: {
+          head: ['Month'].concat(revenueParts.map(part => part.name)).concat(['Revenue']),
+          row: i => [String(i + 1)].concat(revenueParts.map(part => money(part.values[i]))).concat([money(s.revenue[i])]),
+          foot: ['Total'].concat(revenueParts.map(part => money(totalOf(part.values)))).concat([money(sum.revenue)])
         }
       };
 
@@ -1960,8 +2145,12 @@
         tip: i => ({ title: monthTitle(i), rows: [
           { color: 'c1', value: staff(s.ra[i]), name: 'Research assistants' },
           { color: 'c2', value: staff(s.coordinators[i]), name: 'Coordinators' },
-          { value: num(s.active[i], 2), name: 'Active studies', total: true }] }),
-        table: { head: ['Month', 'Active studies', 'Research assistants', 'Coordinators'], row: i => [String(i + 1), num(s.active[i], 2), staff(s.ra[i]), staff(s.coordinators[i])] }
+          { value: num(s.recruiting[i], 2), name: 'Studies recruiting', total: true },
+          { value: num(s.followUp[i], 2), name: 'Studies in follow-up' }] }),
+        table: {
+          head: ['Month', 'Studies recruiting', 'Studies in follow-up', 'Research assistants', 'Coordinators'],
+          row: i => [String(i + 1), num(s.recruiting[i], 2), num(s.followUp[i], 2), staff(s.ra[i]), staff(s.coordinators[i])]
+        }
       };
 
       // Staff costs by part.
@@ -2116,9 +2305,9 @@
       const yearName = r => (r.months < 12 ? r.year + ' (' + r.months + ' months)' : String(r.year));
 
       $('yearly').replaceChildren(buildTable(
-        ['Year', 'Revenue', 'Staff costs', 'Other costs', 'Total costs', 'Net profit', 'Cumulative net profit', 'Active studies', 'Assistants / coordinators'],
+        ['Year', 'Revenue', 'Staff costs', 'Other costs', 'Total costs', 'Net profit', 'Cumulative net profit', 'Studies recruiting / in follow-up', 'Assistants / coordinators'],
         years.map(r => [yearName(r), money(r.revenue), money(r.costStaff), money(r.costOther),
-          money(r.costs), cash(r.net), cash(r.cumulative), num(r.active, 2), staff(r.ra) + ' / ' + staff(r.coordinators)]),
+          money(r.costs), cash(r.net), cash(r.cumulative), num(r.recruiting, 2) + ' / ' + num(r.followUp, 2), staff(r.ra) + ' / ' + staff(r.coordinators)]),
         ['Total', money(sum.revenue), money(sum.costStaff), money(sum.costOther), money(sum.costs), cash(sum.netProfit), cash(sum.finalCumulative), '', '']));
 
       $('yearly-cash-box').hidden = !delayed;
@@ -2142,9 +2331,11 @@
           item('Studies started', num(sum.studiesStarted, 1)),
           item('Studies completed', num(sum.studiesCompleted, 1)),
           item('Patients recruited', num(sum.patients, 1)),
+          item('Patient-months of follow-up', num(sum.followUpPatientMonths, 1)),
           item('Revenue before overhead', money(sum.grossRevenue)),
           item('Institutional overhead', money(sum.overhead)),
           item('Revenue', money(sum.revenue), 'sum'),
+          item('Revenue from patient follow-up', money(sum.revFollowUp)),
           delayed ? item('Payments received', money(sum.received)) : null,
           delayed ? item('Due from sponsors at ' + end, money(sum.dueAtEnd)) : null),
         el('dl', {},
@@ -2160,8 +2351,8 @@
           delayed ? item('Cumulative cash flow at ' + end, cash(sum.finalCash), 'sum') : null));
 
       $('monthly').replaceChildren(buildTable(
-        ['Month', 'Active studies', 'Patients recruited', 'Research assistants', 'Coordinators', 'Revenue', 'Staff costs', 'Other costs', 'Net profit', 'Cumulative net profit'],
-        indexes(sim.months).map(i => [String(i + 1), num(s.active[i], 2), num(s.patients[i], 2), staff(s.ra[i]), staff(s.coordinators[i]),
+        ['Month', 'Studies recruiting', 'Studies in follow-up', 'Patients recruited', 'Patients in follow-up', 'Research assistants', 'Coordinators', 'Revenue', 'Staff costs', 'Other costs', 'Net profit', 'Cumulative net profit'],
+        indexes(sim.months).map(i => [String(i + 1), num(s.recruiting[i], 2), num(s.followUp[i], 2), num(s.patients[i], 2), num(s.followUpPatients[i], 2), staff(s.ra[i]), staff(s.coordinators[i]),
           money(s.revenue[i]), money(s.costStaff[i]), money(s.costOther[i]), cash(s.net[i]), cash(s.cumulative[i])])));
     }
 
@@ -2275,6 +2466,7 @@
       state.sim = M.simulate(state.inputs);
       state.summary = M.summarize(state.sim);
       markChanges();
+      renderNotes();
       renderSummary();
       renderCharts();
       renderTab();
