@@ -646,7 +646,7 @@
           <h3>The model</h3>
           <p>The simulator forecasts monthly revenue, costs and staffing for a new clinical trial unit. Studies start at a constant rate. Each study recruits patients at a constant rate during its recruitment period, then follows the patients it recruited until it closes. Sponsors pay part of each per patient payment at recruitment and the rest over the months of follow-up. Staffing rises with the number of studies recruiting and, to a lesser degree, with the number in follow-up. The model calculates net profit for each month and accumulates it over the forecast.</p>
           <p>Sponsors pay some months after the unit earns the revenue, while the unit pays its costs as they arise. The model therefore also tracks cash flow: payments received less costs paid. Break-even and the funding requirement are based on cash flow, and net profit on revenue earned.</p>
-          <p>All figures, charts and tables recalculate when an assumption changes. Six of the primary assumptions have the largest effect on net profit at the default values: new studies per year, the recruitment period, patients per study per month, the per patient payment, the per patient expenses and institutional overhead. The other two, the follow-up period and the sponsor payment delay, mainly change when money arrives rather than how much, which moves break-even and the funding requirement. The remaining assumptions are in the four groups below them. Copy link stores the current assumptions in a URL that can be shared.</p>
+          <p>All figures, charts and tables recalculate when an assumption changes. The first assumption, the forecast length, sets the period that all of the results cover. Six of the others have a large effect on net profit at the default values: new studies per year, the recruitment period, patients per study per month, the per patient payment, the per patient expenses and institutional overhead. The follow-up period sets how long each study follows its patients after recruitment closes, which spreads payments, expenses and staff time over more months. The sponsor payment delay does not change net profit, but it has a large effect on break-even and the funding requirement. The remaining assumptions are in the four groups below them. Copy link stores the current assumptions in a URL that can be shared.</p>
 
           <h3>Studies with and without follow-up</h3>
           <p>Some studies recruit until they close. Others, such as most outcome trials in nephrology, close recruitment and then follow their patients for months or years, and the sponsor pays for each follow-up visit. For the first kind, set the follow-up period to zero. For the second, set it to the time between the end of recruitment and closeout.</p>
@@ -699,19 +699,21 @@
           </div>
 
           <h4>Inflation and salary increases</h4>
-          <p>Both apply annually. Year 1 covers months 1 to 12, year 2 covers months 13 to 24, and so on.</p>
+          <p>Both apply annually. Year 1 covers months 1 to 12, year 2 covers months 13 to 24, and so on. Costs rise with the inflation factor of the current year, and salaries with the salary factor. The revenue of a study does not rise: the study is paid at the inflation factor of the year it starts, its price factor, until it closes.</p>
           <div class="formula">
             <p>Inflation factor in year N = (1 + Annual inflation rate) ^ (N − 1)</p>
             <p>Salary factor in year N = Inflation factor × (1 + Annual salary increase) ^ (N − 1)</p>
+            <p>Price factor of a study = Inflation factor in the year the study starts</p>
             <p class="gap">With 3% inflation and a 2% salary increase:</p>
             <p>Year 1: inflation factor 1.0000, salary factor 1.0000</p>
             <p>Year 2: inflation factor 1.0300, salary factor 1.0506</p>
             <p>Year 3: inflation factor 1.0609, salary factor 1.1038</p>
+            <p class="gap">A study that starts in month 20, in year 2, has a price factor of 1.0300 and is paid at that factor until it closes, while its costs rise to 1.0609 in year 3 and 1.0927 in year 4.</p>
           </div>
 
           <h4>Revenue</h4>
           <div class="formula">
-            <p>Revenue before overhead = (New studies × Revenue per study initiation + Patients recruited × Payment at recruitment + Patients in follow-up × Payment per month of follow-up + Studies closed × Revenue per study closeout) × Inflation factor</p>
+            <p>Revenue before overhead = New studies × Revenue per study initiation + Patients recruited × Payment at recruitment + Patients in follow-up × Payment per month of follow-up + Studies closed × Revenue per study closeout, with each amount multiplied by the price factor of its study</p>
             <p>Institutional overhead = Revenue before overhead × Institutional overhead rate</p>
             <p>Revenue = Revenue before overhead − Institutional overhead</p>
           </div>
@@ -760,7 +762,8 @@
             <li>A study in follow-up needs a fixed share of the staff time of a recruiting study, whatever the number of patients it follows.</li>
             <li>Sponsors pay all revenue, including study initiation and closeout fees, after the same delay. The unit pays all costs in the month it incurs them.</li>
             <li>The institution deducts its overhead from all revenue before the unit receives it.</li>
-            <li>Inflation and salary increases take effect annually, from the first month of year 2. Revenue rises with inflation too, including payments for patients already in follow-up. Many study budgets are fixed when the study starts, so long studies may earn somewhat less than shown.</li>
+            <li>Inflation and salary increases take effect annually, from the first month of year 2.</li>
+            <li>Each study keeps the budget it starts with until it closes, while its costs rise every year, so the longer a study runs the less it earns relative to its costs. A study that starts in a later year has a budget higher by the inflation since year 1. Where contracts raise payments each year, the results are cautious.</li>
             <li>Staff numbers do not fall during the forecast.</li>
             <li>The model records severance accrual as a staff cost, and as cash paid, in the month of accrual.</li>
           </ul>
@@ -786,7 +789,7 @@
       { id: 'followup', title: 'Patient follow-up', sub: 'Payment timing and staff time after recruitment' },
       { id: 'fees', title: 'Study initiation and closeout', sub: 'Fees and costs per study' },
       { id: 'staff', title: 'Staffing', sub: 'Salaries, workload and benefits' },
-      { id: 'finance', title: 'Forecast and finance', sub: 'Length, inflation and fixed costs' }
+      { id: 'finance', title: 'Inflation and other costs', sub: 'Rising costs, and costs such as rent' }
     ];
 
     // One entry per input. The input panel, the definitions, the shared link
@@ -799,6 +802,9 @@
     //   def       default
     //   hardMin, hardMax  limits the model itself needs (default: 0 and none)
     const PARAMS = [
+      { key: 'total_months', group: 'essentials', label: 'Forecast length', kind: 'count', unit: ['month', 'months'],
+        min: 12, max: 120, step: 1, decimals: 0, def: 60, whole: true, hardMin: 1, hardMax: 600, vary: false,
+        help: 'Number of months the forecast covers. All results are for this period.' },
       { key: 'new_studies_per_year', group: 'essentials', label: 'New studies per year', kind: 'count',
         min: 1, max: 20, step: 1, decimals: 1, def: 4,
         help: 'Number of studies the unit starts each year. Starts are spread evenly across the months.' },
@@ -871,15 +877,12 @@
       { key: 'allow_fractional_staff', group: 'staff', label: 'Allow fractional positions', kind: 'toggle', def: false,
         help: 'Allows the unit to hire a fraction of a position, such as 0.5 of a full-time role, as in a shared staffing arrangement. When off, the unit hires whole positions only.' },
 
-      { key: 'total_months', group: 'finance', label: 'Forecast length', kind: 'count', unit: ['month', 'months'],
-        min: 12, max: 120, step: 1, decimals: 0, def: 60, whole: true, hardMin: 1, hardMax: 600, vary: false,
-        help: 'Number of months the forecast covers.' },
       { key: 'inflation_rate', group: 'finance', label: 'Annual inflation rate', kind: 'percent',
         min: 0, max: 10, step: 0.5, decimals: 2, def: 3,
-        help: 'Annual increase applied to revenue, costs and salaries from year 2.' },
+        help: 'Annual increase in all costs, including salaries, applied from year 2. Revenue does not rise with it: each study is paid at the prices of the year it starts until it closes, and only studies that start in later years have higher budgets.' },
       { key: 'fixed_costs', group: 'finance', label: 'Monthly fixed costs', kind: 'money',
         min: 0, max: 50000, step: 1000, decimals: 0, def: 0,
-        help: 'Costs that do not vary with activity, such as rent and utilities.' }
+        help: 'Costs that do not vary with activity, such as rent and utilities. They rise with inflation.' }
     ];
 
     const BY_KEY = {};
@@ -952,6 +955,10 @@
       const atRecruitment = followUpMonths > 0 ? p.recruitment_share / 100 : 1;
       const perFollowUpMonth = followUpMonths > 0 ? (1 - atRecruitment) / followUpMonths : 0;
       const followUpLoad = p.followup_workload / 100;   // staff time of a study in follow-up, per recruiting study
+      // A study keeps the prices of the year it starts for all of its revenue, until it closes, as
+      // its budget is fixed when it starts. startPrice[k] is the inflation factor of the year of month k.
+      const startPrice = [];
+      for (let k = 1; k <= months; k++) startPrice[k] = Math.pow(inflation, Math.floor((k - 1) / 12));
 
       const s = {};
       SERIES.forEach(name => { s[name] = new Array(months); });
@@ -981,10 +988,18 @@
         const patients = recruiting * p.patients_per_month;            // recruited this month
 
         // Patients in follow-up: those recruited in earlier months by the studies still open.
-        // A study aged a months has recruited in min(a, recruitment) earlier months.
-        const recruitedEarlier = open <= recruitment + 1
-          ? open * (open - 1) / 2
-          : recruitment * (recruitment + 1) / 2 + recruitment * (open - 1 - recruitment);
+        // The study aged a months started in month - a and has recruited in min(a, recruitment)
+        // earlier months. The two sums at start prices weight each study by its own price level.
+        let recruitedEarlier = 0;
+        let recruitingAtStartPrices = 0;
+        let recruitedEarlierAtStartPrices = 0;
+        for (let a = 0; a < open; a++) {
+          const price = startPrice[month - a];
+          const done = Math.min(a, recruitment);
+          recruitedEarlier += done;
+          recruitedEarlierAtStartPrices += done * price;
+          if (a < recruitment) recruitingAtStartPrices += price;
+        }
         const followUpPatients = startsPerMonth * p.patients_per_month * recruitedEarlier;
 
         // Staff. A study in follow-up needs part of the staff time of a recruiting study.
@@ -995,11 +1010,13 @@
         ra = Math.max(ra, p.allow_fractional_staff ? raNeeded : wholePositions(raNeeded));
         coordinators = Math.max(coordinators, p.allow_fractional_staff ? coordinatorsNeeded : wholePositions(coordinatorsNeeded));
 
-        // Revenue. The institution takes its overhead before the unit receives anything.
-        const grossStartup = started * p.startup_revenue * inflationFactor;
-        const grossRecruited = patients * p.per_patient_payment * atRecruitment * inflationFactor;
-        const grossFollowUp = followUpPatients * p.per_patient_payment * perFollowUpMonth * inflationFactor;
-        const grossCloseout = completed * p.closeout_revenue * inflationFactor;
+        // Revenue, at the prices of the year each study started: the revenue of a study does not
+        // rise with inflation, but a study that starts in a later year has a larger budget.
+        // The institution takes its overhead before the unit receives anything.
+        const grossStartup = started * p.startup_revenue * inflationFactor;   // a study starting now is priced now
+        const grossRecruited = recruitingAtStartPrices * startsPerMonth * p.patients_per_month * p.per_patient_payment * atRecruitment;
+        const grossFollowUp = startsPerMonth * p.patients_per_month * recruitedEarlierAtStartPrices * p.per_patient_payment * perFollowUpMonth;
+        const grossCloseout = month > duration ? completed * p.closeout_revenue * startPrice[month - duration] : 0;
         const grossRevenue = grossStartup + grossRecruited + grossFollowUp + grossCloseout;
         const revStartup = grossStartup * kept;
         const revRecruited = grossRecruited * kept;
