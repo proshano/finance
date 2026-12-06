@@ -644,8 +644,8 @@
 
           <h3>Studies with and without follow-up</h3>
           <p>Some studies recruit until they close. Others, such as most outcome trials in nephrology, close recruitment and then follow their patients for months or years, and the sponsor pays for each follow-up visit. For the first kind, set the follow-up period to zero. For the second, set it to the time between the end of recruitment and closeout.</p>
-          <p>Because every study follows its patients until it closes, a patient recruited early in a study has more follow-up visits, and brings more revenue and expenses, than one recruited late. The longer the follow-up period, the more each patient brings.</p>
-          <p>For a mix of the two kinds, use averages across the studies. Where the kinds share a recruitment period, the averages give nearly the same monthly results as the mix once the unit reaches a steady state. Before then they give about the same funding requirement but overstate net profit, more so the more the follow-up periods differ: by about 2% of revenue over 5 years when half of the studies follow their patients for 24 months after recruitment and half not at all. Where the recruitment periods differ as well, results based on averages can be off in either direction.</p>
+          <p>Because every study follows its patients until it closes, a patient recruited early in a study has more follow-up visits, and brings more revenue and expenses, than one recruited late. The number of follow-up visits per patient is the average over the patients of a study. A longer follow-up period spreads the same visits over more months, so where it also means more visits, raise the number of visits too.</p>
+          <p>For a mix of the two kinds, use averages across the studies, including the number of visits. Where the kinds share a recruitment period, the averages give nearly the same monthly results as the mix once the unit reaches a steady state. Before then, results based on averages are approximate. When the studies with longer follow-up also have more visits, as is usual, the averages give about the same funding requirement but usually overstate net profit, more so the more the follow-up periods differ: by about 2% of revenue over 5 years when half of the studies follow their patients for 24 months after recruitment and half not at all, with a visit every 3 months in both. Where the recruitment periods differ as well, results based on averages can be off in either direction.</p>
 
           <h3>Summary measures</h3>
           <dl class="defs">
@@ -678,16 +678,19 @@
           </div>
 
           <h4>Payments and expenses for each patient</h4>
-          <p>Sponsors pay for the recruitment of each patient, which covers the screening and enrollment visits, and for each follow-up visit after it, and each of these activities has its own expenses. A patient recruited in the first month of a study is followed for the rest of the study, and one recruited in the last month of recruitment for the follow-up period alone. Recruitment is even, so the average lies halfway between. The model spreads the follow-up visits evenly over the months a patient is followed.</p>
+          <p>Sponsors pay for the recruitment of each patient, which covers the screening and enrollment visits, and for each follow-up visit after it, and each of these activities has its own expenses. A patient recruited in the first month of a study is followed for the rest of the study, and one recruited in the last month of recruitment for the follow-up period alone. Recruitment is even, so the average lies halfway between. The model spreads the follow-up visits evenly over the months a patient is followed, at the same rate for every patient, so that the average patient has the number of visits given: patients recruited early have more, and those recruited late fewer. With no follow-up at all, the visits fall in the month of recruitment.</p>
           <div class="formula">
             <p>Average follow-up = Follow-up after recruitment closes + (Recruitment period − 1) ÷ 2</p>
-            <p>Payment per month of follow-up = Payment per follow-up visit ÷ Months between follow-up visits</p>
-            <p>Expenses per month of follow-up = Expenses per follow-up visit ÷ Months between follow-up visits</p>
-            <p class="gap">With $6,500 at recruitment, a $3,000 visit every 3 months, a 24-month recruitment period and 12 months of follow-up after it:</p>
-            <p>Payment per month of follow-up = $3,000 ÷ 3 = $1,000</p>
-            <p>A patient recruited in month 1 of the study is followed for 35 months: $6,500 + 35 × $1,000 = $41,500</p>
-            <p>A patient recruited in month 24 is followed for 12 months: $6,500 + 12 × $1,000 = $18,500</p>
-            <p>Average follow-up = 12 + 23 ÷ 2 = 23.5 months, so the average patient brings $6,500 + 23.5 × $1,000 = $30,000</p>
+            <p>Visits per month of follow-up = Follow-up visits per patient ÷ Average follow-up</p>
+            <p>Payment per month of follow-up = Payment per follow-up visit × Visits per month of follow-up</p>
+            <p>Expenses per month of follow-up = Expenses per follow-up visit × Visits per month of follow-up</p>
+            <p class="gap">With $6,000 at recruitment, 8 follow-up visits at $3,000 each, a 24-month recruitment period and 12 months of follow-up after it:</p>
+            <p>Average follow-up = 12 + 23 ÷ 2 = 23.5 months</p>
+            <p>Visits per month of follow-up = 8 ÷ 23.5 = 0.34, about one every 2.9 months</p>
+            <p>Payment per month of follow-up = $3,000 × 8 ÷ 23.5 = $1,021.28</p>
+            <p>A patient recruited in month 1 of the study is followed for 35 months and has 11.9 visits: $6,000 + 35 × $1,021.28 = $41,745</p>
+            <p>A patient recruited in month 24 is followed for 12 months and has 4.1 visits: $6,000 + 12 × $1,021.28 = $18,255</p>
+            <p>The average patient has 8 visits and brings $6,000 + 8 × $3,000 = $30,000</p>
           </div>
 
           <h4>Inflation and salary increases</h4>
@@ -749,8 +752,8 @@
           <h3>Simplifying assumptions</h3>
           <ul>
             <li>New studies start at a constant rate, so the model counts fractions of a study. Four studies per year is one third of a study each month.</li>
-            <li>Every study recruits at the same rate throughout its recruitment period and follows all of its patients until it closes, as event-driven trials do. Where each patient is followed for a fixed time instead, choose the follow-up period that gives that time as the average follow-up, shown under its slider. The model then counts the right number of visits, but in practice they come somewhat later, and the study closes later.</li>
-            <li>Every patient has follow-up visits at the same interval, with the same payment and expenses for each. The model spreads the visits evenly over the months of follow-up, whereas each actual visit falls in a single month.</li>
+            <li>Every study recruits at the same rate throughout its recruitment period and follows all of its patients until it closes, as event-driven trials do. Where each patient is followed for a fixed time instead, choose the follow-up period that gives that time as the average follow-up, shown under its slider. In practice the visits then come somewhat later than the model shows, and the study closes later.</li>
+            <li>Every patient in follow-up has visits at the same rate, with the same payment and expenses for each. The model spreads the visits evenly over the months of follow-up, whereas each actual visit falls in a single month.</li>
             <li>Sponsors pay for study initiation, the recruitment of each patient, each follow-up visit and study closeout. Other payments, such as for screen failures, unscheduled visits or procedures invoiced separately, can be included as averages in the payment at recruitment or per visit.</li>
             <li>A study in follow-up needs a fixed share of the staff time of a recruiting study, whatever the number of patients it follows.</li>
             <li>Sponsors pay all revenue, including study initiation and closeout fees, after the same delay. The unit pays all costs in the month it incurs them.</li>
@@ -779,7 +782,7 @@
     // The first group is always in view. The others open on request.
     const GROUPS = [
       { id: 'essentials', title: 'Primary assumptions', sub: '' },
-      { id: 'followup', title: 'Patient follow-up', sub: 'Visit schedule and staff time after recruitment' },
+      { id: 'followup', title: 'Patient follow-up', sub: 'Visits and staff time after recruitment' },
       { id: 'fees', title: 'Study initiation and closeout', sub: 'Fees and costs per study' },
       { id: 'staff', title: 'Staffing', sub: 'Salaries, workload and benefits' },
       { id: 'finance', title: 'Inflation and other costs', sub: 'Rising costs, and costs such as rent' }
@@ -811,7 +814,7 @@
         min: 0, max: 5, step: 0.1, decimals: 2, def: 0.3,
         help: 'Average number of patients each study recruits per month during its recruitment period.' },
       { key: 'recruitment_payment', group: 'essentials', label: 'Payment at recruitment', kind: 'money',
-        min: 0, max: 30000, step: 500, decimals: 0, def: 6500,
+        min: 0, max: 30000, step: 500, decimals: 0, def: 6000,
         help: 'Amount the sponsor pays for each patient recruited, for the screening and enrollment visits, before institutional overhead. Payments for screen failures can be included as an average per patient recruited.' },
       { key: 'visit_payment', group: 'essentials', label: 'Payment per follow-up visit', kind: 'money',
         min: 0, max: 10000, step: 100, decimals: 0, def: 3000,
@@ -829,9 +832,9 @@
         min: 0, max: 12, step: 0.5, decimals: 1, def: 3, hardMax: 120,
         help: 'Average number of months between earning revenue and receiving it from the sponsor. Sponsors usually pay in arrears, often quarterly. The unit pays its costs in the month it incurs them. A value typed in days, such as 45 days, is converted to months.' },
 
-      { key: 'visit_interval', group: 'followup', label: 'Months between follow-up visits', kind: 'count', unit: ['month', 'months'],
-        min: 0.5, max: 12, step: 0.5, decimals: 1, def: 3, hardMin: 0.1, hardMax: 120,
-        help: 'Average number of months between the follow-up visits of a patient. The model spreads the visits evenly over the months of follow-up, so a visit every 3 months counts as a third of a visit in each month. A value typed in weeks, such as 6 weeks, is converted to months.' },
+      { key: 'visits_per_patient', group: 'followup', label: 'Follow-up visits per patient', kind: 'count',
+        min: 0, max: 40, step: 1, decimals: 1, def: 8, hardMax: 1000,
+        help: 'Average number of follow-up visits of a patient after recruitment, until the study closes. Patients recruited early in a study have more visits than those recruited late. The model spreads the visits evenly over the months of follow-up.' },
       { key: 'followup_workload', group: 'followup', label: 'Staff workload in follow-up (% of a recruiting study)', short: 'Staff workload in follow-up', kind: 'percent',
         min: 0, max: 100, step: 5, decimals: 2, def: 40,
         help: 'Staff time a study needs after recruitment closes, as a percentage of the time it needs while recruiting. Follow-up visits, data entry and monitoring continue, but prescreening, screening and consent stop.' },
@@ -946,9 +949,13 @@
       const delayWhole = Math.floor(p.payment_delay);
       const delayPart = p.payment_delay - delayWhole;
       // Sponsors pay for each activity: the recruitment of a patient, in the month of recruitment, and each
-      // follow-up visit after it, until the study closes. Expenses arise the same way. Visits are spread
-      // evenly over the months a patient is followed: a visit every 3 months is a third of a visit a month.
-      const visitsPerMonth = 1 / p.visit_interval;
+      // follow-up visit after it. Expenses arise the same way. The visits are spread evenly over the months
+      // a patient is followed, at the same rate for every patient, set so that the average patient has the
+      // given number of visits: patients recruited early in a study have more, and those recruited late
+      // fewer. With no follow-up at all, the visits fall in the month of recruitment.
+      const followUpMonths = averageFollowUp(p);
+      const visitsPerMonth = followUpMonths > 0 ? p.visits_per_patient / followUpMonths : 0;
+      const visitsAtRecruitment = followUpMonths > 0 ? 0 : p.visits_per_patient;
       const followUpLoad = p.followup_workload / 100;   // staff time of a study in follow-up, per recruiting study
       // A study keeps the prices of the year it starts for all of its revenue, until it closes, as
       // its budget is fixed when it starts. startPrice[k] is the inflation factor of the year of month k.
@@ -1009,7 +1016,7 @@
         // rise with inflation, but a study that starts in a later year has a larger budget.
         // The institution takes its overhead before the unit receives anything.
         const grossStartup = started * p.startup_revenue * inflationFactor;   // a study starting now is priced now
-        const grossRecruited = recruitingAtStartPrices * startsPerMonth * p.patients_per_month * p.recruitment_payment;
+        const grossRecruited = recruitingAtStartPrices * startsPerMonth * p.patients_per_month * (p.recruitment_payment + visitsAtRecruitment * p.visit_payment);
         const grossFollowUp = startsPerMonth * p.patients_per_month * recruitedEarlierAtStartPrices * p.visit_payment * visitsPerMonth;
         const grossCloseout = month > duration ? completed * p.closeout_revenue * startPrice[month - duration] : 0;
         const grossRevenue = grossStartup + grossRecruited + grossFollowUp + grossCloseout;
@@ -1029,7 +1036,7 @@
 
         // Other costs.
         const costStartup = started * p.startup_cost * inflationFactor;
-        const costRecruited = patients * p.recruitment_expense * inflationFactor;
+        const costRecruited = patients * (p.recruitment_expense + visitsAtRecruitment * p.visit_expense) * inflationFactor;
         const costFollowUp = followUpPatients * p.visit_expense * visitsPerMonth * inflationFactor;
         const costPatients = costRecruited + costFollowUp;
         const costCloseout = completed * p.closeout_cost * inflationFactor;
@@ -1267,14 +1274,19 @@
       // Links made before studies had a follow-up period call the recruitment period study_duration.
       if (query.has('study_duration') && !query.has('recruitment_months')) query.set('recruitment_months', query.get('study_duration'));
       PARAMS.forEach(p => { if (query.has(p.key)) out[p.key] = fit(p.key, query.get(p.key)); });
+      // Links that give the months between visits give the same number of visits per patient.
+      if (query.has('visit_interval') && !query.has('visits_per_patient')) {
+        const interval = parseFloat(query.get('visit_interval'));
+        if (interval > 0 && averageFollowUp(out) > 0) out.visits_per_patient = fit('visits_per_patient', averageFollowUp(out) / interval);
+      }
       // Links made before payments were per activity give a total per patient payment and expenses, with a
       // share at recruitment and the rest spread evenly over the average follow-up. The same amounts follow
       // from a payment and expenses at recruitment and per visit.
       if (['per_patient_payment', 'per_patient_expense', 'recruitment_share'].some(k => query.has(k))) {
         const number = (key, def) => { const n = parseFloat(query.get(key)); return Number.isFinite(n) ? n : def; };
-        const followUp = averageFollowUp(out);
-        const atRecruitment = followUp > 0 ? Math.min(100, Math.max(0, number('recruitment_share', 25))) / 100 : 1;
-        const perVisit = followUp > 0 ? (1 - atRecruitment) / followUp * out.visit_interval : 0;
+        const visits = averageFollowUp(out) > 0 ? out.visits_per_patient : 0;   // with no follow-up, all was paid at recruitment
+        const atRecruitment = visits > 0 ? Math.min(100, Math.max(0, number('recruitment_share', 25))) / 100 : 1;
+        const perVisit = visits > 0 ? (1 - atRecruitment) / visits : 0;
         [['per_patient_payment', 30000, 'recruitment_payment', 'visit_payment'],
           ['per_patient_expense', 10000, 'recruitment_expense', 'visit_expense']].forEach(([key, def, first, visit]) => {
           const total = number(key, def);
@@ -1392,13 +1404,19 @@
       },
       // What the average patient brings and costs, at the prices of the year its study starts.
       visit_expense: inputs => {
-        const visits = M.averageFollowUp(inputs) / inputs.visit_interval;
-        const brings = money(inputs.recruitment_payment + visits * inputs.visit_payment);
-        const costs = money(inputs.recruitment_expense + visits * inputs.visit_expense);
-        if (!(visits > 0)) return 'Patients have no follow-up visits, so each brings ' + brings + ' before overhead and costs ' + costs + '.';
-        return 'With a visit ' + (inputs.visit_interval === 1 ? 'every month' : 'every ' + monthCount(inputs.visit_interval)) +
-          ', the average patient has ' + counted(num(visits, 1), visits, 'follow-up visit', 'follow-up visits') +
-          ', brings ' + brings + ' before overhead and costs ' + costs + '.';
+        const visits = inputs.visits_per_patient;
+        return 'With ' + (visits > 0 ? counted(num(visits, 1), visits, 'follow-up visit', 'follow-up visits') : 'no follow-up visits') + ', the average patient brings ' +
+          money(inputs.recruitment_payment + visits * inputs.visit_payment) + ' before overhead and costs ' +
+          money(inputs.recruitment_expense + visits * inputs.visit_expense) + '.';
+      },
+      // How often the visits fall.
+      visits_per_patient: inputs => {
+        const average = M.averageFollowUp(inputs);
+        const visits = inputs.visits_per_patient;
+        if (!(visits > 0)) return 'Patients have no follow-up visits.';
+        if (!(average > 0)) return 'Patients are not followed after recruitment, so their visits fall in the month of recruitment.';
+        const gap = Math.round(average / visits * 10) / 10;
+        return 'About one visit ' + (gap === 1 ? 'a month' : 'every ' + monthCount(gap)) + ', over an average follow-up of ' + monthCount(average) + '.';
       }
     };
     function renderNotes() {
